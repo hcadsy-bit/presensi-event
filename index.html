@@ -999,8 +999,14 @@ create table if not exists public.attendance (
 
         function setupRealtimeSubscription() {
             if (!supabaseClient || !supabaseConfig.realtime) return;
-            // Canvas blocks outbound WebSocket (wss://) connections, so skip Realtime there
-            if (typeof WebSocket === 'undefined' || window.location.protocol === 'about:' || window.location.hostname.includes('scf.usercontent.goog')) {
+            // Canvas and sandboxed previews block outbound WebSocket (wss://) connections.
+            // Only enable Realtime on live production hosts (e.g. GitHub Pages or custom HTTPS domains).
+            const host = window.location.hostname || '';
+            const isLocalOrLive =
+                host.endsWith('github.io') ||
+                host === 'localhost' ||
+                host === '127.0.0.1';
+            if (!isLocalOrLive || typeof WebSocket === 'undefined') {
                 return;
             }
             try {
