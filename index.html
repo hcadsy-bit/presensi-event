@@ -780,7 +780,21 @@ create table if not exists public.attendance (
         function normalizeRoleStatus(val) {
             if (!val) return 'Karyawan Biasa';
             const lower = String(val).toLowerCase();
-            if (lower.includes('manager') || lower.includes('manajer') || lower.includes('head') || lower.includes('lead') || lower.includes('direktur')) {
+            if (
+                lower.includes('manager') ||
+                lower.includes('manajer') ||
+                lower.includes('mgr') ||
+                lower.includes('admin') ||
+                lower.includes('ceo') ||
+                lower.includes('direktur') ||
+                lower.includes('director') ||
+                lower.includes('head') ||
+                lower.includes('lead') ||
+                lower.includes('supervisor') ||
+                lower.includes('spv') ||
+                lower.includes('owner') ||
+                lower.includes('founder')
+            ) {
                 return 'Manager';
             }
             return 'Karyawan Biasa';
@@ -881,7 +895,14 @@ create table if not exists public.attendance (
                     id: String(row.id ?? row[supabaseConfig.colName] ?? Math.random()),
                     nama: row[supabaseConfig.colName] || row.nama || 'Tanpa Nama',
                     divisi: row[supabaseConfig.colDivisi] || row.divisi || 'Umum',
-                    status: normalizeRoleStatus(row[supabaseConfig.colRole] || row.status)
+                    status: normalizeRoleStatus(
+                        row[supabaseConfig.colRole] ||
+                        row.role ||
+                        row.jabatan ||
+                        row.level ||
+                        row.position ||
+                        row.status
+                    )
                 }));
 
                 // Fetch Events
