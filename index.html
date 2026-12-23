@@ -1335,7 +1335,8 @@ create table if not exists public.attendance (
         async function handleCreateEvent(e) {
             e.preventDefault();
             const nama = document.getElementById('new-event-nama').value.trim();
-            const deadline = document.getElementById('new-event-deadline').value;
+            const deadlineRaw = document.getElementById('new-event-deadline').value;
+            const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : '';
             const targetType = document.getElementById('new-event-target').value;
             const targetDivisi = targetType === 'division' ? document.getElementById('new-event-divisi').value : '';
             const id = 'evt_' + Date.now();
@@ -1346,18 +1347,32 @@ create table if not exists public.attendance (
 
             if (supabaseClient) {
                 try {
-                    await supabaseClient.from(supabaseConfig.eventTable || 'events').insert({
-                        id, nama, deadline, target_type: targetType, target_divisi: targetDivisi
-                    });
+                    const { error } = await supabaseClient
+                        .from(supabaseConfig.eventTable || 'events')
+                        .insert({
+                            id,
+                            nama,
+                            deadline,
+                            target_type: targetType,
+                            target_divisi: targetDivisi
+                        });
+                    if (error) {
+                        console.error('Supabase insert event error:', error);
+                        showToast(`Event tersimpan lokal. Gagal ke Supabase: ${error.message}`, 'warning');
+                    } else {
+                        showToast('Event baru berhasil disimpan ke Supabase!', 'success');
+                    }
                 } catch (err) {
-                    showToast('Tersimpan lokal, gagal sinkron ke Supabase.', 'warning');
+                    console.error('Supabase insert event exception:', err);
+                    showToast(`Event tersimpan lokal. Error Supabase: ${err.message}`, 'warning');
                 }
+            } else {
+                showToast('Event baru berhasil dibuat (lokal)!', 'success');
             }
 
             closeModal('modal-add-event');
             e.target.reset();
             refreshAllUI();
-            showToast('Event baru berhasil dibuat!', 'success');
         }
 
         async function deleteEvent(id) {
