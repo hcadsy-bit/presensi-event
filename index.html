@@ -61,10 +61,10 @@
             </div>
             <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="p-8 space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Email Admin</label>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Username / Email Admin</label>
                     <div class="relative">
-                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="email" id="login-email" placeholder="admin@perusahaan.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="login-email" placeholder="admin atau admin@perusahaan.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
                 </div>
                 <div>
@@ -1087,7 +1087,8 @@ create table if not exists public.attendance (
             const errText = document.getElementById('login-error-text');
             errBox.classList.add('hidden');
 
-            if (supabaseClient && email) {
+            // Izinkan login pakai password lokal (admin123) jika tidak memakai format email
+            if (supabaseClient && email.includes('@')) {
                 try {
                     const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
                     if (error) throw error;
@@ -1106,7 +1107,7 @@ create table if not exists public.attendance (
                     showToast('Berhasil masuk ke Admin Panel.', 'success');
                     showAdminView();
                 } else {
-                    errText.textContent = 'Email atau password salah.';
+                    errText.textContent = 'Username atau password salah.';
                     errBox.classList.remove('hidden');
                 }
             }
