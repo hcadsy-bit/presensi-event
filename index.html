@@ -363,6 +363,7 @@
                         </select>
                         <select id="emp-status-filter" onchange="renderEmployeesTable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
                             <option value="all">Semua Status Jabatan</option>
+                            <option value="Admin">Admin</option>
                             <option value="Manager">Manager</option>
                             <option value="Karyawan Biasa">Karyawan Biasa</option>
                         </select>
@@ -771,28 +772,39 @@ create table if not exists public.attendance (
         }
 
         function saveLocalState() {
-            localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
-            localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
-            localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendance));
+            try {
+                localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(employees));
+                localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+                localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendance));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
         }
 
-        function normalizeRoleStatus(val) {
-            if (!val) return 'Karyawan Biasa';
-            const lower = String(val).toLowerCase();
+        function normalizeRoleStatus(roleVal, positionLevelVal = '') {
+            const roleStr = String(roleVal || '').toLowerCase();
+            const posStr = String(positionLevelVal || '').toLowerCase();
+
+            // 1. Cek kolom role terlebih dahulu: admin selalu dianggap Admin
+            if (roleStr.includes('admin')) {
+                return 'Admin';
+            }
+
+            // 2. Cek kolom position_level (atau role) untuk Manager / pimpinan
+            const combined = `${posStr} ${roleStr}`;
             if (
-                lower.includes('manager') ||
-                lower.includes('manajer') ||
-                lower.includes('mgr') ||
-                lower.includes('admin') ||
-                lower.includes('ceo') ||
-                lower.includes('direktur') ||
-                lower.includes('director') ||
-                lower.includes('head') ||
-                lower.includes('lead') ||
-                lower.includes('supervisor') ||
-                lower.includes('spv') ||
-                lower.includes('owner') ||
-                lower.includes('founder')
+                combined.includes('manager') ||
+                combined.includes('manajer') ||
+                combined.includes('mgr') ||
+                combined.includes('ceo') ||
+                combined.includes('direktur') ||
+                combined.includes('director') ||
+                combined.includes('head') ||
+                combined.includes('lead') ||
+                combined.includes('supervisor') ||
+                combined.includes('spv') ||
+                combined.includes('owner') ||
+                combined.includes('founder')
             ) {
                 return 'Manager';
             }
@@ -860,6 +872,47 @@ create table if not exists public.attendance (
         // ==========================================
         // SUPABASE INTEGRATION
         // ==========================================
+        function updateSupabaseStatusUI() {
+            const dot = document.getElementById('sb-status-dot');
+            const text = document.getElementById('sb-status-text');
+            const sub = document.getElementById('sb-status-sub');
+            const badge = document.getElementById('sb-realtime-badge');
+            const topDot = document.getElementById('sb-top-dot');
+            const topLabel = document.getElementById('sb-top-label');
+            const topTable = document.getElementById('sb-top-table');
+            const formInd = document.getElementById('form-source-indicator');
+
+            if (isSupabaseConnected) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (topDot) topDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+                if (text) text.textContent = 'Terhubung';
+                if (topLabel) topLabel.textContent = 'Supabase: Terhubung';
+                if (topTable) topTable.textContent = `• Sumber akun: ${supabaseConfig.empTable || 'users'}`;
+                if (sub) sub.textContent = `Sinkronisasi aktif dengan tabel ${supabaseConfig.empTable || 'users'}.`;
+                if (badge) {
+                    badge.textContent = supabaseConfig.realtime ? 'LIVE' : 'ON';
+                    badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700';
+                }
+                if (formInd) {
+                    formInd.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> Online`;
+                }
+            } else {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                if (topDot) topDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+                if (text) text.textContent = 'Belum Terhubung';
+                if (topLabel) topLabel.textContent = 'Supabase: Belum Terhubung';
+                if (topTable) topTable.textContent = '• Sumber akun: localStorage';
+                if (sub) sub.textContent = 'Hubungkan ke Supabase Presensi untuk sinkronisasi.';
+                if (badge) {
+                    badge.textContent = 'OFF';
+                    badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600';
+                }
+                if (formInd) {
+                    formInd.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> Lokal`;
+                }
+            }
+        }
+
         function initSupabaseClient() {
             if (!supabaseConfig.url || !supabaseConfig.anonKey || !window.supabase) {
                 supabaseClient = null;
@@ -895,12 +948,8 @@ create table if not exists public.attendance (
                     nama: row[supabaseConfig.colName] || row.nama || 'Tanpa Nama',
                     divisi: row[supabaseConfig.colDivisi] || row.divisi || 'Umum',
                     status: normalizeRoleStatus(
-                        row[supabaseConfig.colRole] ||
-                        row.role ||
-                        row.jabatan ||
-                        row.level ||
-                        row.position ||
-                        row.status
+                        row[supabaseConfig.colRole] || row.role || row.status,
+                        row.position_level || row.level || row.jabatan || row.position
                     )
                 }));
 
@@ -950,51 +999,23 @@ create table if not exists public.attendance (
 
         function setupRealtimeSubscription() {
             if (!supabaseClient || !supabaseConfig.realtime) return;
-            if (realtimeChannel) {
-                supabaseClient.removeChannel(realtimeChannel);
-                realtimeChannel = null;
+            // Canvas blocks outbound WebSocket (wss://) connections, so skip Realtime there
+            if (typeof WebSocket === 'undefined' || window.location.protocol === 'about:' || window.location.hostname.includes('scf.usercontent.goog')) {
+                return;
             }
-            realtimeChannel = supabaseClient
-                .channel('presensi-realtime')
-                .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.empTable || 'profiles' }, () => syncFromSupabase(false))
-                .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.eventTable || 'events' }, () => syncFromSupabase(false))
-                .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.attTable || 'attendance' }, () => syncFromSupabase(false))
-                .subscribe();
-        }
-
-        function updateSupabaseStatusUI() {
-            const dot = document.getElementById('sb-status-dot');
-            const topDot = document.getElementById('sb-top-dot');
-            const text = document.getElementById('sb-status-text');
-            const topLabel = document.getElementById('sb-top-label');
-            const topTable = document.getElementById('sb-top-table');
-            const sub = document.getElementById('sb-status-sub');
-            const badge = document.getElementById('sb-realtime-badge');
-            const empSub = document.getElementById('employees-subtitle');
-            const formInd = document.getElementById('form-source-indicator');
-
-            if (isSupabaseConnected) {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-                topDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
-                text.textContent = 'Terhubung';
-                topLabel.textContent = 'Supabase: Terhubung';
-                topTable.textContent = `• Tabel akun: ${supabaseConfig.empTable}`;
-                sub.textContent = `Sinkronisasi aktif dengan tabel "${supabaseConfig.empTable}".`;
-                badge.textContent = supabaseConfig.realtime ? 'LIVE' : 'ON';
-                badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700';
-                if (empSub) empSub.textContent = `Tersinkronisasi otomatis dari tabel Supabase "${supabaseConfig.empTable}".`;
-                if (formInd) formInd.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> Online`;
-            } else {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-                topDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
-                text.textContent = 'Belum Terhubung';
-                topLabel.textContent = 'Supabase: Belum Terhubung';
-                topTable.textContent = '• Sumber akun: localStorage';
-                sub.textContent = 'Hubungkan ke Supabase Presensi untuk sinkronisasi.';
-                badge.textContent = 'OFF';
-                badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600';
-                if (empSub) empSub.textContent = 'Data ini digunakan sebagai referensi autocomplete form presensi dan perhitungan persentase target.';
-                if (formInd) formInd.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> Lokal`;
+            try {
+                if (realtimeChannel) {
+                    supabaseClient.removeChannel(realtimeChannel);
+                    realtimeChannel = null;
+                }
+                realtimeChannel = supabaseClient
+                    .channel('presensi-realtime')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.empTable || 'profiles' }, () => syncFromSupabase(false))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.eventTable || 'events' }, () => syncFromSupabase(false))
+                    .on('postgres_changes', { event: '*', schema: 'public', table: supabaseConfig.attTable || 'attendance' }, () => syncFromSupabase(false))
+                    .subscribe();
+            } catch (err) {
+                console.warn('Supabase Realtime skipped:', err.message);
             }
         }
 
@@ -1565,7 +1586,13 @@ create table if not exists public.attendance (
                     <td class="py-3 px-3 font-semibold text-slate-800">${emp.nama}</td>
                     <td class="py-3 px-3 text-slate-600 text-xs">${emp.divisi}</td>
                     <td class="py-3 px-3">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${emp.status === 'Manager' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            emp.status === 'Admin'
+                                ? 'bg-amber-50 text-amber-700'
+                                : emp.status === 'Manager'
+                                    ? 'bg-indigo-50 text-indigo-700'
+                                    : 'bg-slate-100 text-slate-600'
+                        }">
                             ${emp.status}
                         </span>
                     </td>
