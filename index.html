@@ -61,10 +61,10 @@
             </div>
             <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="p-8 space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Username / Email Admin</label>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Username Admin</label>
                     <div class="relative">
                         <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="login-email" placeholder="admin atau admin@perusahaan.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <input type="text" id="login-email" required placeholder="Masukkan username admin..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
                     </div>
                 </div>
                 <div>
@@ -76,7 +76,7 @@
                 </div>
                 <div id="login-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                     <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                    <span id="login-error-text">Email atau password salah.</span>
+                    <span id="login-error-text">Username atau password salah.</span>
                 </div>
                 <button type="submit" id="login-submit-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-colors shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
@@ -711,8 +711,6 @@ create table if not exists public.attendance (
             anonKey: 'sb_publishable_q8zLMzONv-xesO_LGvbyiQ_VLv6nxAp'
         };
 
-        const LOCAL_ADMIN_PASSWORD = 'admin123'; // Dipakai jika login tanpa format email
-
         const STORAGE_KEYS = {
             EMPLOYEES: 'adsy_presensi_employees_v3',
             EVENTS: 'adsy_presensi_events_v3',
@@ -1086,14 +1084,7 @@ create table if not exists public.attendance (
             document.getElementById('admin-view').classList.add('hidden');
             document.getElementById('employee-view').classList.add('hidden');
             const sub = document.getElementById('login-mode-subtitle');
-            const emailInput = document.getElementById('login-email');
-            if (isSupabaseConnected || (supabaseConfig.url && supabaseConfig.anonKey)) {
-                if (sub) sub.textContent = 'Terproteksi dengan Supabase Authentication';
-                if (emailInput) emailInput.required = true;
-            } else {
-                if (sub) sub.textContent = 'Masuk untuk mengelola event, QR Code & rekap kehadiran';
-                if (emailInput) emailInput.required = false;
-            }
+            if (sub) sub.textContent = 'Masuk menggunakan akun Admin dari database Supabase';
             lucide.createIcons();
         }
 
@@ -1107,35 +1098,49 @@ create table if not exists public.attendance (
 
         async function handleAdminLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('login-email').value.trim();
+            const username = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
             const errBox = document.getElementById('login-error-box');
             const errText = document.getElementById('login-error-text');
+            const submitBtn = document.getElementById('login-submit-btn');
             errBox.classList.add('hidden');
 
-            // Izinkan login pakai password lokal (admin123) jika tidak memakai format email
-            if (supabaseClient && email.includes('@')) {
-                try {
-                    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                    if (error) throw error;
-                    isAdminAuthenticated = true;
-                    sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, 'true');
-                    showToast('Berhasil masuk ke Admin Panel.', 'success');
-                    showAdminView();
-                } catch (err) {
-                    errText.textContent = 'Email atau password salah.';
-                    errBox.classList.remove('hidden');
-                }
-            } else {
-                if (password === LOCAL_ADMIN_PASSWORD) {
+            if (!supabaseClient) {
+                errText.textContent = 'Koneksi Supabase belum siap.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const { data, error } = await supabaseClient
+                    .from(supabaseConfig.empTable || 'users')
+                    .select('*');
+
+                if (error) throw error;
+
+                const matchedAdmin = (data || []).find(row => {
+                    const roleStr = String(row[supabaseConfig.colRole] || row.role || '').toLowerCase();
+                    const isAdmin = roleStr.includes('admin');
+                    const rowUser = String(row.username || row.name || '').trim().toLowerCase();
+                    const rowPass = String(row.password || row.pass || row.pin || '');
+                    return isAdmin && rowUser === username.toLowerCase() && rowPass === password;
+                });
+
+                if (matchedAdmin) {
                     isAdminAuthenticated = true;
                     sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, 'true');
                     showToast('Berhasil masuk ke Admin Panel.', 'success');
                     showAdminView();
                 } else {
-                    errText.textContent = 'Username atau password salah.';
+                    errText.textContent = 'Username atau password admin salah.';
                     errBox.classList.remove('hidden');
                 }
+            } catch (err) {
+                errText.textContent = `Gagal memverifikasi akun: ${err.message}`;
+                errBox.classList.remove('hidden');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
             }
         }
 
