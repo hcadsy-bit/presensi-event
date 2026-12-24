@@ -1423,9 +1423,21 @@ create table if not exists public.attendance (
                 const badge = a.status === 'Hadir'
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'bg-rose-50 text-rose-700 border border-rose-200';
-                const detail = a.status === 'Tidak Hadir'
-                    ? `<div class="text-xs text-slate-600">${a.alasan || '-'}</div><div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`
-                    : `<div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`;
+                let detail = '';
+                if (a.status === 'Tidak Hadir') {
+                    detail = `<div class="text-xs text-slate-600">${a.alasan || '-'}</div><div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`;
+                } else {
+                    const ratings = [a.ratingOverall, a.ratingMateri, a.ratingNarasumber].filter(Boolean);
+                    const avgRating = ratings.length > 0 ? (ratings.reduce((sum, v) => sum + Number(v), 0) / ratings.length).toFixed(1) : null;
+                    const evalHtml = avgRating
+                        ? `<div class="text-xs text-slate-700 flex flex-wrap items-center gap-1.5 mt-0.5">
+                               <span class="font-bold text-amber-500">★ ${avgRating}</span>
+                               ${a.teknis ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${a.teknis}</span>` : ''}
+                           </div>
+                           ${a.feedback ? `<div class="text-[11px] text-slate-500 italic mt-0.5">"${a.feedback}"</div>` : ''}`
+                        : '';
+                    detail = `${evalHtml}<div class="text-[10px] text-slate-400 mt-0.5">${formatDateTime(a.timestamp)}</div>`;
+                }
                 return `
                     <tr class="hover:bg-slate-50/70">
                         <td class="py-3 px-3 font-semibold text-slate-800">${a.nama}</td>
