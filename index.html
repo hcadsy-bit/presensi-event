@@ -288,14 +288,23 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                             <div>
                                 <h3 class="text-sm font-bold text-slate-900">Daftar Respon Presensi</h3>
-                                <p class="text-xs text-slate-500">Filter berdasarkan status kehadiran atau cari nama.</p>
+                                <p class="text-xs text-slate-500">Filter berdasarkan nama, divisi, atau status kehadiran.</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <input type="text" id="recap-search" oninput="renderDashboard()" placeholder="Cari nama..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+                                <select id="recap-divisi-filter" onchange="renderDashboard()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                                    <option value="all">Semua Divisi</option>
+                                </select>
                                 <select id="recap-status-filter" onchange="renderDashboard()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
                                     <option value="all">Semua Status</option>
                                     <option value="Hadir">Hadir</option>
                                     <option value="Tidak Hadir">Tidak Hadir</option>
+                                </select>
+                                <select id="recap-sort-filter" onchange="renderDashboard()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none">
+                                    <option value="time_desc">Urut: Terbaru</option>
+                                    <option value="time_asc">Urut: Terlama</option>
+                                    <option value="name_asc">Urut: Nama (A-Z)</option>
+                                    <option value="name_desc">Urut: Nama (Z-A)</option>
                                 </select>
                             </div>
                         </div>
@@ -307,11 +316,12 @@
                                         <th class="py-2.5 px-3">Divisi</th>
                                         <th class="py-2.5 px-3">Status</th>
                                         <th class="py-2.5 px-3">Alasan / Waktu</th>
+                                        <th class="py-2.5 px-3 text-right">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="recap-table-body" class="divide-y divide-slate-100 text-sm">
                                     <tr>
-                                        <td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada event atau data presensi.</td>
+                                        <td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada event atau data presensi.</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -563,7 +573,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-600/25 transition-colors flex items-center justify-center gap-2">
+                    <button type="submit" id="btn-submit-attendance" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-600/25 transition-colors flex items-center justify-center gap-2">
                         <i data-lucide="send" class="w-4 h-4"></i>
                         Kirim Presensi
                     </button>
@@ -1271,144 +1281,40 @@ create table if not exists public.attendance (
         }
 
         function refreshAllUI() {
-            populateEventSelect();
-            populateDivisionFilters();
-            renderDashboard();
-            renderEventsGrid();
-            renderEmployeesTable();
-            lucide.createIcons();
+            if (typeof populateEventSelect === 'function') populateEventSelect();
+            if (typeof populateDivisionFilters === 'function') populateDivisionFilters();
+            if (typeof renderDashboard === 'function') renderDashboard();
+            if (typeof renderEventsGrid === 'function') renderEventsGrid();
+            if (typeof renderEmployeesTable === 'function') renderEmployeesTable();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         // ==========================================
         // DASHBOARD & REKAP
         // ==========================================
         function populateEventSelect() {
-            const select = document.getElementById('dashboard-event-select');
-            const prev = select.value;
-            select.innerHTML = '';
+            const sel = document.getElementById('dashboard-event-select');
+            if (!sel) return;
+            const prev = sel.value;
             if (events.length === 0) {
-                select.innerHTML = '<option value="">-- Belum ada event --</option>';
+                sel.innerHTML = '<option value="">-- Belum Ada Event --</option>';
                 return;
             }
-            events.forEach(ev => {
-                const opt = document.createElement('option');
-                opt.value = ev.id;
-                opt.textContent = ev.nama;
-                select.appendChild(opt);
-            });
+            sel.innerHTML = events.map(ev => `<option value="${ev.id}">${ev.nama}</option>`).join('');
             if (prev && events.some(e => e.id === prev)) {
-                select.value = prev;
-            }
-        }
-
-        function getTargetEmployees(ev) {
-            if (!ev) return [];
-            if (ev.targetType === 'division' && ev.targetDivisi) {
-                return employees.filter(e => e.divisi.toLowerCase() === ev.targetDivisi.toLowerCase());
-            }
-            if (ev.targetType === 'manager') {
-                return employees.filter(e => e.status === 'Manager');
-            }
-            return employees;
-        }
-
-        function renderDashboard() {
-            const eventId = document.getElementById('dashboard-event-select').value;
-            const ev = events.find(e => e.id === eventId);
-            const banner = document.getElementById('dashboard-event-banner');
-
-            if (!ev) {
-                banner.classList.add('hidden');
-                document.getElementById('stat-total-target').textContent = '0';
-                document.getElementById('stat-hadir').textContent = '0';
-                document.getElementById('stat-tidak-hadir').textContent = '0';
-                document.getElementById('stat-belum').textContent = '0';
-                document.getElementById('stat-percent').textContent = '0%';
-                document.getElementById('stat-progress-bar').style.width = '0%';
-                document.getElementById('recap-table-body').innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada event yang dipilih.</td></tr>';
-                updateChart(0, 0, 0);
-                return;
-            }
-
-            banner.classList.remove('hidden');
-            const isExpired = new Date() > new Date(ev.deadline);
-            document.getElementById('banner-status-badge').textContent = isExpired ? 'Ditutup' : 'Aktif';
-            const targetLabel = ev.targetType === 'division'
-                ? `Target: Divisi ${ev.targetDivisi}`
-                : ev.targetType === 'manager'
-                    ? 'Target: Khusus Manager'
-                    : 'Target: Seluruh Karyawan';
-            document.getElementById('banner-target-badge').textContent = targetLabel;
-            document.getElementById('banner-event-title').textContent = ev.nama;
-            document.getElementById('banner-event-deadline').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i> Batas pengisian: ${formatDateTime(ev.deadline)}`;
-
-            const targetList = getTargetEmployees(ev);
-            const eventAtt = attendance.filter(a => a.eventId === ev.id);
-            const hadirCount = eventAtt.filter(a => a.status === 'Hadir').length;
-            const tidakHadirCount = eventAtt.filter(a => a.status === 'Tidak Hadir').length;
-            const totalTarget = targetList.length;
-            const belumCount = Math.max(0, totalTarget - (hadirCount + tidakHadirCount));
-            const percent = totalTarget > 0 ? Math.round((hadirCount / totalTarget) * 100) : 0;
-
-            document.getElementById('stat-total-target').textContent = totalTarget;
-            document.getElementById('stat-hadir').textContent = hadirCount;
-            document.getElementById('stat-tidak-hadir').textContent = tidakHadirCount;
-            document.getElementById('stat-belum').textContent = belumCount;
-            document.getElementById('stat-percent').textContent = `${percent}%`;
-            document.getElementById('stat-progress-bar').style.width = `${Math.min(100, percent)}%`;
-
-            updateChart(hadirCount, tidakHadirCount, belumCount);
-
-            // Render Recap Table
-            const search = (document.getElementById('recap-search')?.value || '').toLowerCase();
-            const statusFilter = document.getElementById('recap-status-filter')?.value || 'all';
-            const filtered = eventAtt.filter(a => {
-                const matchName = a.nama.toLowerCase().includes(search);
-                const matchStatus = statusFilter === 'all' || a.status === statusFilter;
-                return matchName && matchStatus;
-            });
-
-            const tbody = document.getElementById('recap-table-body');
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada respon presensi yang sesuai.</td></tr>';
+                sel.value = prev;
             } else {
-                tbody.innerHTML = filtered.map(a => {
-                    const hasEval = a.ratingOverall || a.ratingMateri || a.ratingNarasumber || a.teknis || a.feedback;
-                    const avgRating = (a.ratingOverall && a.ratingMateri && a.ratingNarasumber)
-                        ? ((Number(a.ratingOverall) + Number(a.ratingMateri) + Number(a.ratingNarasumber)) / 3).toFixed(1)
-                        : null;
-                    return `
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="py-3 px-3 font-semibold text-slate-800">${a.nama}</td>
-                        <td class="py-3 px-3 text-slate-600 text-xs">${a.divisi}</td>
-                        <td class="py-3 px-3">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${a.status === 'Hadir' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
-                                ${a.status}
-                            </span>
-                        </td>
-                        <td class="py-3 px-3 text-xs text-slate-500 space-y-0.5">
-                            ${a.alasan ? `<div class="text-slate-700 font-medium">${a.alasan}</div>` : ''}
-                            ${hasEval ? `
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    ${avgRating ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[10px]">★ ${avgRating}/5</span>` : ''}
-                                    ${a.teknis ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px]">${a.teknis}</span>` : ''}
-                                </div>
-                                ${a.feedback ? `<div class="text-slate-600 italic">"${a.feedback}"</div>` : ''}
-                            ` : ''}
-                            <div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>
-                        </td>
-                    </tr>
-                `;
-                }).join('');
+                sel.value = events[0].id;
             }
-            lucide.createIcons();
         }
 
         function updateChart(hadir, tidakHadir, belum) {
-            const ctx = document.getElementById('attendanceChart');
-            if (!ctx) return;
-            if (attendanceChartInstance) attendanceChartInstance.destroy();
-            attendanceChartInstance = new Chart(ctx, {
+            const canvas = document.getElementById('attendanceChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            if (attendanceChartInstance) {
+                attendanceChartInstance.destroy();
+            }
+            attendanceChartInstance = new Chart(canvas, {
                 type: 'doughnut',
                 data: {
                     labels: ['Hadir', 'Tidak Hadir', 'Belum Mengisi'],
@@ -1425,221 +1331,220 @@ create table if not exists public.attendance (
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } }
+                            labels: { boxWidth: 10, font: { size: 11 } }
                         }
                     }
                 }
             });
         }
 
-        function exportAttendanceCSV() {
-            const eventId = document.getElementById('dashboard-event-select').value;
+        function renderDashboard() {
+            const eventId = document.getElementById('dashboard-event-select')?.value;
             const ev = events.find(e => e.id === eventId);
-            if (!ev) return showToast('Pilih event terlebih dahulu.', 'warning');
-            const rows = attendance.filter(a => a.eventId === ev.id);
-            let csv = 'Nama,Divisi,Status,Alasan,Rating Keseluruhan,Rating Materi,Rating Narasumber,Teknis,Masukan/Saran,Waktu\n';
-            rows.forEach(r => {
-                csv += `"${r.nama}","${r.divisi}","${r.status}","${(r.alasan || '').replace(/"/g, '""')}","${r.ratingOverall || ''}","${r.ratingMateri || ''}","${r.ratingNarasumber || ''}","${(r.teknis || '').replace(/"/g, '""')}","${(r.feedback || '').replace(/"/g, '""')}","${formatDateTime(r.timestamp)}"\n`;
+            const banner = document.getElementById('dashboard-event-banner');
+            const tbody = document.getElementById('recap-table-body');
+
+            if (!ev) {
+                if (banner) banner.classList.add('hidden');
+                document.getElementById('stat-total-target').textContent = '0';
+                document.getElementById('stat-hadir').textContent = '0';
+                document.getElementById('stat-tidak-hadir').textContent = '0';
+                document.getElementById('stat-belum').textContent = '0';
+                document.getElementById('stat-percent').textContent = '0%';
+                document.getElementById('stat-progress-bar').style.width = '0%';
+                updateChart(0, 0, 0);
+                if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada event atau data presensi.</td></tr>';
+                return;
+            }
+
+            if (banner) {
+                banner.classList.remove('hidden');
+                const isExpired = new Date() > new Date(ev.deadline);
+                document.getElementById('banner-status-badge').textContent = isExpired ? 'Ditutup' : 'Aktif';
+                document.getElementById('banner-target-badge').textContent = ev.targetType === 'division'
+                    ? `Target: Divisi ${ev.targetDivisi}`
+                    : ev.targetType === 'manager'
+                        ? 'Target: Khusus Manager'
+                        : 'Target: Seluruh Karyawan';
+                document.getElementById('banner-event-title').textContent = ev.nama;
+                document.getElementById('banner-event-deadline').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i> Batas pengisian: ${formatDateTime(ev.deadline)}`;
+            }
+
+            const targetEmployees = employees.filter(emp => {
+                if (ev.targetType === 'division') return (emp.divisi || '').toLowerCase() === (ev.targetDivisi || '').toLowerCase();
+                if (ev.targetType === 'manager') return emp.status === 'Manager';
+                return true;
             });
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `rekap-presensi-${ev.nama.toLowerCase().replace(/\s+/g, '-')}.csv`;
-            link.click();
-            showToast('File CSV berhasil diunduh.', 'success');
+
+            const eventAtt = attendance.filter(a => a.eventId === ev.id);
+            const hadirCount = eventAtt.filter(a => a.status === 'Hadir').length;
+            const tidakHadirCount = eventAtt.filter(a => a.status === 'Tidak Hadir').length;
+            const totalTarget = targetEmployees.length;
+            const belumCount = Math.max(0, totalTarget - eventAtt.length);
+            const percent = totalTarget > 0 ? Math.round((hadirCount / totalTarget) * 100) : 0;
+
+            document.getElementById('stat-total-target').textContent = String(totalTarget);
+            document.getElementById('stat-hadir').textContent = String(hadirCount);
+            document.getElementById('stat-tidak-hadir').textContent = String(tidakHadirCount);
+            document.getElementById('stat-belum').textContent = String(belumCount);
+            document.getElementById('stat-percent').textContent = `${percent}%`;
+            document.getElementById('stat-progress-bar').style.width = `${Math.min(100, percent)}%`;
+            updateChart(hadirCount, tidakHadirCount, belumCount);
+
+            if (!tbody) return;
+            const search = (document.getElementById('recap-search')?.value || '').toLowerCase();
+            const divFilter = document.getElementById('recap-divisi-filter')?.value || 'all';
+            const statusFilter = document.getElementById('recap-status-filter')?.value || 'all';
+            const sortFilter = document.getElementById('recap-sort-filter')?.value || 'time_desc';
+
+            const filtered = eventAtt.filter(a => {
+                const matchName = (a.nama || '').toLowerCase().includes(search);
+                const matchDiv = divFilter === 'all' || (a.divisi || '').toLowerCase() === divFilter.toLowerCase();
+                const matchStatus = statusFilter === 'all' || a.status === statusFilter;
+                return matchName && matchDiv && matchStatus;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortFilter === 'name_asc') return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+                if (sortFilter === 'name_desc') return String(b.nama || '').localeCompare(String(a.nama || ''), 'id');
+                const tA = new Date(a.timestamp || 0).getTime();
+                const tB = new Date(b.timestamp || 0).getTime();
+                return sortFilter === 'time_asc' ? tA - tB : tB - tA;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada respon presensi yang sesuai.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(a => {
+                const badge = a.status === 'Hadir'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200';
+                const detail = a.status === 'Tidak Hadir'
+                    ? `<div class="text-xs text-slate-600">${a.alasan || '-'}</div><div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`
+                    : `<div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`;
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-3 font-semibold text-slate-800">${a.nama}</td>
+                        <td class="py-3 px-3 text-slate-600 text-xs">${a.divisi}</td>
+                        <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">${a.status}</span></td>
+                        <td class="py-3 px-3">${detail}</td>
+                        <td class="py-3 px-3 text-right">
+                            <button onclick="deleteAttendance('${a.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Respon">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
         }
 
+        async function deleteAttendance(attId) {
+            const target = attendance.find(a => a.id === attId);
+            if (!target) return;
+
+            if (supabaseClient) {
+                const { error } = await supabaseClient
+                    .from(supabaseConfig.attTable || 'attendance')
+                    .delete()
+                    .eq('id', attId);
+                if (error) {
+                    showToast(`Gagal menghapus dari Supabase: ${error.message}`, 'error');
+                    return;
+                }
+            }
+
+            attendance = attendance.filter(a => a.id !== attId);
+            saveLocalState();
+            renderDashboard();
+            renderEventsGrid();
+            showToast(`Respon ${target.nama} berhasil dihapus.`, 'info');
+        }
+
+        // ==========================================
+        // KELOLA EVENT, QR CODE & EXPORT CSV
+        // ==========================================
         function copySelectedEventLink() {
-            const eventId = document.getElementById('dashboard-event-select').value;
-            if (!eventId) return;
+            const eventId = document.getElementById('dashboard-event-select')?.value;
+            if (!eventId) {
+                showToast('Pilih event terlebih dahulu.', 'warning');
+                return;
+            }
             copyTextFallback(getEventPublicUrl(eventId));
-            showToast('Link presensi disalin ke clipboard.', 'success');
+            showToast('Link presensi berhasil disalin!', 'success');
         }
 
         function openQRModalSelected() {
-            const eventId = document.getElementById('dashboard-event-select').value;
-            if (eventId) openQRModal(eventId);
+            const eventId = document.getElementById('dashboard-event-select')?.value;
+            if (!eventId) {
+                showToast('Pilih event terlebih dahulu.', 'warning');
+                return;
+            }
+            openQRModal(eventId);
         }
 
         function openFormSelectedEvent() {
-            const eventId = document.getElementById('dashboard-event-select').value;
-            if (eventId) openPublicForm(eventId);
+            const eventId = document.getElementById('dashboard-event-select')?.value;
+            if (!eventId) {
+                showToast('Pilih event terlebih dahulu.', 'warning');
+                return;
+            }
+            openPublicForm(eventId);
         }
 
-        // ==========================================
-        // EVENT MANAGEMENT & QR CODE
-        // ==========================================
-        function toDateTimeLocalValue(isoString) {
-            if (!isoString) return '';
-            const d = new Date(isoString);
-            if (isNaN(d.getTime())) return '';
-            const pad = (n) => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        }
-
-        function openAddEventModal() {
-            const divSelect = document.getElementById('new-event-divisi');
-            const divs = getUniqueDivisions();
-            divSelect.innerHTML = divs.length > 0
-                ? divs.map(d => `<option value="${d}">${d}</option>`).join('')
-                : '<option value="Operasional">Operasional</option>';
-            document.getElementById('edit-event-id').value = '';
-            document.getElementById('modal-event-title').textContent = 'Tambah Event Baru';
-            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Event';
-            document.getElementById('new-event-nama').value = '';
-            document.getElementById('new-event-deadline').value = '';
-            document.getElementById('new-event-target').value = 'all';
-            toggleEventTargetDivisi();
-            document.getElementById('modal-add-event').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function openEditEventModal(eventId) {
+        function exportAttendanceCSV() {
+            const eventId = document.getElementById('dashboard-event-select')?.value;
             const ev = events.find(e => e.id === eventId);
-            if (!ev) return;
-            const divSelect = document.getElementById('new-event-divisi');
-            const divs = getUniqueDivisions();
-            divSelect.innerHTML = divs.length > 0
-                ? divs.map(d => `<option value="${d}">${d}</option>`).join('')
-                : '<option value="Operasional">Operasional</option>';
-
-            document.getElementById('edit-event-id').value = ev.id;
-            document.getElementById('modal-event-title').textContent = 'Edit Event';
-            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Perubahan';
-            document.getElementById('new-event-nama').value = ev.nama || '';
-            document.getElementById('new-event-deadline').value = toDateTimeLocalValue(ev.deadline);
-            document.getElementById('new-event-target').value = ev.targetType || 'all';
-            toggleEventTargetDivisi();
-            if (ev.targetType === 'division' && ev.targetDivisi) {
-                divSelect.value = ev.targetDivisi;
+            if (!ev) {
+                showToast('Pilih event terlebih dahulu.', 'warning');
+                return;
             }
-            document.getElementById('modal-add-event').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function toggleEventTargetDivisi() {
-            const val = document.getElementById('new-event-target').value;
-            document.getElementById('new-event-divisi-wrap').classList.toggle('hidden', val !== 'division');
-        }
-
-        async function handleCreateEvent(e) {
-            e.preventDefault();
-            const editId = document.getElementById('edit-event-id').value.trim();
-            const nama = document.getElementById('new-event-nama').value.trim();
-            const deadlineRaw = document.getElementById('new-event-deadline').value;
-            const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : '';
-            const targetType = document.getElementById('new-event-target').value;
-            const targetDivisi = targetType === 'division' ? document.getElementById('new-event-divisi').value : '';
-
-            if (editId) {
-                // Mode Edit Event
-                const idx = events.findIndex(ev => ev.id === editId);
-                if (idx !== -1) {
-                    events[idx] = { ...events[idx], nama, deadline, targetType, targetDivisi };
-                    saveLocalState();
-                }
-
-                if (supabaseClient) {
-                    try {
-                        const { error } = await supabaseClient
-                            .from(supabaseConfig.eventTable || 'events')
-                            .update({
-                                nama,
-                                deadline,
-                                target_type: targetType,
-                                target_divisi: targetDivisi
-                            })
-                            .eq('id', editId);
-
-                        if (error) {
-                            console.error('Supabase update event error:', error);
-                            showToast(`Tersimpan lokal, gagal update Supabase: ${error.message}`, 'error');
-                        } else {
-                            showToast('Perubahan event berhasil disimpan ke Supabase!', 'success');
-                        }
-                    } catch (err) {
-                        console.error('Supabase update event exception:', err);
-                        showToast(`Tersimpan lokal, gagal update Supabase: ${err.message}`, 'error');
-                    }
-                } else {
-                    showToast('Perubahan event berhasil disimpan (lokal)!', 'success');
-                }
-            } else {
-                // Mode Tambah Event Baru
-                const id = 'evt_' + Date.now();
-                const newEvt = { id, nama, deadline, targetType, targetDivisi };
-                events.unshift(newEvt);
-                saveLocalState();
-
-                if (supabaseClient) {
-                    try {
-                        const { error } = await supabaseClient
-                            .from(supabaseConfig.eventTable || 'events')
-                            .insert({
-                                id: newEvt.id,
-                                nama: newEvt.nama,
-                                deadline: newEvt.deadline,
-                                target_type: newEvt.targetType,
-                                target_divisi: newEvt.targetDivisi
-                            });
-
-                        if (error) {
-                            console.error('Supabase insert event error:', error);
-                            showToast(`Tersimpan lokal, gagal sync event: ${error.message}`, 'error');
-                        } else {
-                            showToast('Event baru berhasil disimpan ke Supabase!', 'success');
-                        }
-                    } catch (err) {
-                        console.error('Supabase insert event exception:', err);
-                        showToast(`Tersimpan lokal, gagal sync event: ${err.message}`, 'error');
-                    }
-                } else {
-                    showToast('Event baru berhasil dibuat (lokal)!', 'success');
-                }
+            const eventAtt = attendance.filter(a => a.eventId === ev.id);
+            if (eventAtt.length === 0) {
+                showToast('Belum ada data presensi untuk diexport.', 'warning');
+                return;
             }
-
-            closeModal('modal-add-event');
-            document.getElementById('edit-event-id').value = '';
-            e.target.reset();
-            refreshAllUI();
-        }
-
-        async function deleteEvent(id) {
-            events = events.filter(ev => ev.id !== id);
-            attendance = attendance.filter(a => a.eventId !== id);
-            saveLocalState();
-
-            if (supabaseClient) {
-                try {
-                    const { error } = await supabaseClient
-                        .from(supabaseConfig.eventTable || 'events')
-                        .delete()
-                        .eq('id', id);
-                    if (error) {
-                        showToast(`Gagal hapus di Supabase: ${error.message}`, 'error');
-                    } else {
-                        showToast('Event dihapus dari Supabase.', 'info');
-                    }
-                } catch (err) {
-                    showToast(`Gagal hapus di Supabase: ${err.message}`, 'error');
-                }
-            } else {
-                showToast('Event dihapus.', 'info');
-            }
-            refreshAllUI();
+            const headers = ['Nama', 'Divisi', 'Status', 'Alasan', 'Rating Keseluruhan', 'Rating Materi', 'Rating Narasumber', 'Teknis', 'Masukan/Saran', 'Waktu'];
+            const rows = eventAtt.map(a => [
+                `"${String(a.nama || '').replace(/"/g, '""')}"`,
+                `"${String(a.divisi || '').replace(/"/g, '""')}"`,
+                `"${String(a.status || '').replace(/"/g, '""')}"`,
+                `"${String(a.alasan || '').replace(/"/g, '""')}"`,
+                a.ratingOverall || '',
+                a.ratingMateri || '',
+                a.ratingNarasumber || '',
+                `"${String(a.teknis || '').replace(/"/g, '""')}"`,
+                `"${String(a.feedback || '').replace(/"/g, '""')}"`,
+                `"${formatDateTime(a.timestamp)}"`
+            ].join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `rekap_${ev.nama.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh.', 'success');
         }
 
         function renderEventsGrid() {
             const grid = document.getElementById('events-grid');
             if (!grid) return;
+
             if (events.length === 0) {
                 grid.innerHTML = `
                     <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                             <i data-lucide="calendar-plus" class="w-6 h-6"></i>
                         </div>
-                        <p class="font-bold text-slate-700 text-sm">Belum ada event</p>
-                        <p class="text-xs text-slate-400 mt-1">Klik "Tambah Event Baru" untuk membuat link & QR Code presensi.</p>
+                        <h3 class="font-bold text-slate-800">Belum Ada Event</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Buat event pertama Anda untuk menghasilkan link presensi dan QR Code.</p>
+                        <button onclick="openAddEventModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">
+                            Tambah Event Baru
+                        </button>
                     </div>
                 `;
                 lucide.createIcons();
@@ -1648,24 +1553,21 @@ create table if not exists public.attendance (
 
             grid.innerHTML = events.map(ev => {
                 const isExpired = new Date() > new Date(ev.deadline);
-                const targetList = getTargetEmployees(ev);
-                const eventAtt = attendance.filter(a => a.eventId === ev.id);
-                const hadirCount = eventAtt.filter(a => a.status === 'Hadir').length;
-                const totalTarget = targetList.length;
-                const percent = totalTarget > 0 ? Math.round((hadirCount / totalTarget) * 100) : 0;
-                const targetLabel = ev.targetType === 'division'
+                const statusBadge = isExpired
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Ditutup</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>';
+                const targetText = ev.targetType === 'division'
                     ? `Divisi ${ev.targetDivisi}`
                     : ev.targetType === 'manager'
                         ? 'Khusus Manager'
                         : 'Seluruh Karyawan';
+                const attCount = attendance.filter(a => a.eventId === ev.id).length;
 
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
                         <div>
-                            <div class="flex items-start justify-between gap-2 mb-3">
-                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isExpired ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}">
-                                    ${isExpired ? 'Ditutup' : 'Aktif'}
-                                </span>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                ${statusBadge}
                                 <div class="flex items-center gap-1">
                                     <button onclick="openEditEventModal('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Event">
                                         <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -1680,31 +1582,20 @@ create table if not exists public.attendance (
                                 <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                                 ${formatDateTime(ev.deadline)}
                             </p>
-                            <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                Target: <span class="font-semibold text-slate-700">${targetLabel}</span> (${totalTarget} orang)
-                            </p>
-                        </div>
-
-                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                            <div class="flex items-center justify-between text-xs mb-1.5">
-                                <span class="text-slate-500 font-medium">Kehadiran: <strong class="text-slate-800">${hadirCount}/${totalTarget}</strong></span>
-                                <span class="font-bold text-indigo-600">${percent}%</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full transition-all" style="width: ${Math.min(100, percent)}%"></div>
+                            <div class="flex flex-wrap items-center gap-2 mt-3">
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">${targetText}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700">${attCount} respon</span>
                             </div>
                         </div>
-
-                        <div class="grid grid-cols-3 gap-2">
-                            <button onclick="copyTextFallback(getEventPublicUrl('${ev.id}')); showToast('Link disalin!', 'success');" class="py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl flex items-center justify-center gap-1">
+                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+                            <button onclick="copyTextFallback(getEventPublicUrl('${ev.id}')); showToast('Link disalin!', 'success');" class="py-2 text-[11px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center gap-1">
                                 <i data-lucide="link" class="w-3.5 h-3.5"></i> Link
                             </button>
-                            <button onclick="openQRModal('${ev.id}')" class="py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl flex items-center justify-center gap-1">
+                            <button onclick="openQRModal('${ev.id}')" class="py-2 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-xl flex items-center justify-center gap-1">
                                 <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR
                             </button>
-                            <button onclick="openPublicForm('${ev.id}')" class="py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl flex items-center justify-center gap-1">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Form
+                            <button onclick="openPublicForm('${ev.id}')" class="py-2 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl flex items-center justify-center gap-1">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka
                             </button>
                         </div>
                     </div>
@@ -1713,23 +1604,152 @@ create table if not exists public.attendance (
             lucide.createIcons();
         }
 
+        function toggleEventTargetDivisi() {
+            const target = document.getElementById('new-event-target')?.value;
+            const wrap = document.getElementById('new-event-divisi-wrap');
+            if (wrap) wrap.classList.toggle('hidden', target !== 'division');
+        }
+
+        function populateEventTargetDivisiSelect(selected = '') {
+            const sel = document.getElementById('new-event-divisi');
+            if (!sel) return;
+            const divs = getUniqueDivisions();
+            sel.innerHTML = divs.map(d => `<option value="${d}">${d}</option>`).join('');
+            if (selected && divs.includes(selected)) sel.value = selected;
+        }
+
+        function openAddEventModal() {
+            document.getElementById('edit-event-id').value = '';
+            document.getElementById('modal-event-title').textContent = 'Tambah Event Baru';
+            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Event';
+            document.getElementById('new-event-nama').value = '';
+            const defaultDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            defaultDeadline.setMinutes(defaultDeadline.getMinutes() - defaultDeadline.getTimezoneOffset());
+            document.getElementById('new-event-deadline').value = defaultDeadline.toISOString().slice(0, 16);
+            document.getElementById('new-event-target').value = 'all';
+            populateEventTargetDivisiSelect();
+            toggleEventTargetDivisi();
+            document.getElementById('modal-add-event').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditEventModal(eventId) {
+            const ev = events.find(e => e.id === eventId);
+            if (!ev) return;
+            document.getElementById('edit-event-id').value = ev.id;
+            document.getElementById('modal-event-title').textContent = 'Edit Event';
+            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Perubahan';
+            document.getElementById('new-event-nama').value = ev.nama || '';
+            const d = new Date(ev.deadline);
+            if (!isNaN(d.getTime())) {
+                d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+                document.getElementById('new-event-deadline').value = d.toISOString().slice(0, 16);
+            }
+            document.getElementById('new-event-target').value = ev.targetType || 'all';
+            populateEventTargetDivisiSelect(ev.targetDivisi || '');
+            toggleEventTargetDivisi();
+            document.getElementById('modal-add-event').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function handleCreateEvent(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-event-id').value.trim();
+            const nama = document.getElementById('new-event-nama').value.trim();
+            const deadlineRaw = document.getElementById('new-event-deadline').value;
+            const targetType = document.getElementById('new-event-target').value;
+            const targetDivisi = targetType === 'division' ? (document.getElementById('new-event-divisi').value || '') : '';
+            const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : new Date().toISOString();
+
+            if (!nama) return;
+
+            if (editId) {
+                const idx = events.findIndex(ev => ev.id === editId);
+                if (idx !== -1) {
+                    events[idx] = { ...events[idx], nama, deadline, targetType, targetDivisi };
+                }
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from(supabaseConfig.eventTable || 'events')
+                        .update({ nama, deadline, target_type: targetType, target_divisi: targetDivisi })
+                        .eq('id', editId);
+                    if (error) {
+                        showToast(`Gagal update event di Supabase: ${error.message}`, 'error');
+                        return;
+                    }
+                }
+                saveLocalState();
+                closeModal('modal-add-event');
+                refreshAllUI();
+                showToast('Event berhasil diperbarui!', 'success');
+            } else {
+                const newEvent = {
+                    id: 'evt_' + Date.now(),
+                    nama,
+                    deadline,
+                    targetType,
+                    targetDivisi
+                };
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from(supabaseConfig.eventTable || 'events')
+                        .insert({
+                            id: newEvent.id,
+                            nama: newEvent.nama,
+                            deadline: newEvent.deadline,
+                            target_type: newEvent.targetType,
+                            target_divisi: newEvent.targetDivisi
+                        });
+                    if (error) {
+                        showToast(`Gagal menyimpan event ke Supabase: ${error.message}`, 'error');
+                        return;
+                    }
+                }
+                events.unshift(newEvent);
+                saveLocalState();
+                closeModal('modal-add-event');
+                refreshAllUI();
+                showToast('Event baru berhasil dibuat!', 'success');
+            }
+        }
+
+        async function deleteEvent(eventId) {
+            if (supabaseClient) {
+                const { error } = await supabaseClient
+                    .from(supabaseConfig.eventTable || 'events')
+                    .delete()
+                    .eq('id', eventId);
+                if (error) {
+                    showToast(`Gagal menghapus event di Supabase: ${error.message}`, 'error');
+                    return;
+                }
+            }
+            events = events.filter(ev => ev.id !== eventId);
+            attendance = attendance.filter(a => a.eventId !== eventId);
+            saveLocalState();
+            refreshAllUI();
+            showToast('Event berhasil dihapus.', 'info');
+        }
+
         function openQRModal(eventId) {
             const ev = events.find(e => e.id === eventId);
             if (!ev) return;
-            currentQRLink = getEventPublicUrl(eventId);
+            currentQRLink = getEventPublicUrl(ev.id);
             currentQREventName = ev.nama;
             document.getElementById('qr-event-name').textContent = ev.nama;
             document.getElementById('qr-event-link-text').textContent = currentQRLink;
             const wrap = document.getElementById('qrcode-canvas-wrap');
             wrap.innerHTML = '';
-            new QRCode(wrap, {
-                text: currentQRLink,
-                width: 200,
-                height: 200,
-                colorDark: '#0f172a',
-                colorLight: '#ffffff',
-                correctLevel: QRCode.CorrectLevel.H
-            });
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(wrap, {
+                    text: currentQRLink,
+                    width: 200,
+                    height: 200,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
             document.getElementById('modal-qr').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -1737,42 +1757,28 @@ create table if not exists public.attendance (
         function copyQRModalLink() {
             if (!currentQRLink) return;
             copyTextFallback(currentQRLink);
-            showToast('Link presensi disalin!', 'success');
+            showToast('Link QR berhasil disalin!', 'success');
         }
 
         function downloadQRCode() {
             const wrap = document.getElementById('qrcode-canvas-wrap');
-            const canvas = wrap.querySelector('canvas');
-            const img = wrap.querySelector('img');
+            const canvas = wrap?.querySelector('canvas');
+            const img = wrap?.querySelector('img');
             let dataUrl = '';
-            if (canvas) dataUrl = canvas.toDataURL('image/png');
-            else if (img) dataUrl = img.src;
-            if (!dataUrl) return;
-            const link = document.createElement('a');
-            link.href = dataUrl;
-            link.download = `qr-presensi-${currentQREventName.toLowerCase().replace(/\s+/g, '-')}.png`;
-            link.click();
-        }
-
-        // ==========================================
-        // EMPLOYEES MANAGEMENT
-        // ==========================================
-        function populateDivisionFilters() {
-            const divs = getUniqueDivisions();
-            const empFilter = document.getElementById('emp-divisi-filter');
-            if (empFilter) {
-                const prev = empFilter.value;
-                empFilter.innerHTML = '<option value="all">Semua Divisi</option>' +
-                    divs.map(d => `<option value="${d}">${d}</option>`).join('');
-                if (prev && (prev === 'all' || divs.includes(prev))) empFilter.value = prev;
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img) {
+                dataUrl = img.src;
             }
-            const formDiv = document.getElementById('form-divisi-select');
-            if (formDiv) {
-                const prev = formDiv.value;
-                formDiv.innerHTML = '<option value="">-- Pilih Divisi --</option>' +
-                    divs.map(d => `<option value="${d}">${d}</option>`).join('');
-                if (prev && divs.includes(prev)) formDiv.value = prev;
+            if (!dataUrl) {
+                showToast('QR Code belum siap diunduh.', 'warning');
+                return;
             }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `qr_${(currentQREventName || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '_')}.png`;
+            a.click();
+            showToast('QR Code berhasil diunduh.', 'success');
         }
 
         function renderEmployeesTable() {
@@ -1782,10 +1788,10 @@ create table if not exists public.attendance (
             const divFilter = document.getElementById('emp-divisi-filter')?.value || 'all';
             const statusFilter = document.getElementById('emp-status-filter')?.value || 'all';
 
-            const filtered = employees.filter(e => {
-                const matchName = e.nama.toLowerCase().includes(search);
-                const matchDiv = divFilter === 'all' || e.divisi === divFilter;
-                const matchStatus = statusFilter === 'all' || e.status === statusFilter;
+            const filtered = employees.filter(emp => {
+                const matchName = emp.nama.toLowerCase().includes(search);
+                const matchDiv = divFilter === 'all' || (emp.divisi || '').toLowerCase() === divFilter.toLowerCase();
+                const matchStatus = statusFilter === 'all' || emp.status === statusFilter;
                 return matchName && matchDiv && matchStatus;
             });
 
@@ -1907,8 +1913,8 @@ create table if not exists public.attendance (
             }
             box.innerHTML = matches.map(emp => `
                 <button type="button" onclick="selectEmployeeSuggestion('${emp.id}')" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition-colors flex items-center justify-between gap-2">
-                    <span class="text-sm font-medium text-slate-800">${emp.nama}</span>
-                    <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">${emp.divisi}</span>
+                    <span class="text-sm font-semibold text-slate-800">${emp.nama}</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${emp.divisi}</span>
                 </button>
             `).join('');
             box.classList.remove('hidden');
@@ -1917,14 +1923,39 @@ create table if not exists public.attendance (
         function selectEmployeeSuggestion(empId) {
             const emp = employees.find(e => e.id === empId);
             if (!emp) return;
-            document.getElementById('form-selected-emp-id').value = emp.id;
             document.getElementById('form-nama-input').value = emp.nama;
+            document.getElementById('form-selected-emp-id').value = emp.id;
             const divSelect = document.getElementById('form-divisi-select');
             if (divSelect) divSelect.value = emp.divisi;
             const box = document.getElementById('name-suggestions');
             if (box) {
                 box.classList.add('hidden');
                 box.innerHTML = '';
+            }
+        }
+
+        function populateDivisionFilters() {
+            const divs = getUniqueDivisions();
+            const recapFilter = document.getElementById('recap-divisi-filter');
+            if (recapFilter) {
+                const prev = recapFilter.value;
+                recapFilter.innerHTML = '<option value="all">Semua Divisi</option>' +
+                    divs.map(d => `<option value="${d}">${d}</option>`).join('');
+                if (prev && (prev === 'all' || divs.includes(prev))) recapFilter.value = prev;
+            }
+            const empFilter = document.getElementById('emp-divisi-filter');
+            if (empFilter) {
+                const prev = empFilter.value;
+                empFilter.innerHTML = '<option value="all">Semua Divisi</option>' +
+                    divs.map(d => `<option value="${d}">${d}</option>`).join('');
+                if (prev && (prev === 'all' || divs.includes(prev))) empFilter.value = prev;
+            }
+            const formDiv = document.getElementById('form-divisi-select');
+            if (formDiv) {
+                const prev = formDiv.value;
+                formDiv.innerHTML = '<option value="">-- Pilih Divisi --</option>' +
+                    divs.map(d => `<option value="${d}">${d}</option>`).join('');
+                if (prev && divs.includes(prev)) formDiv.value = prev;
             }
         }
 
@@ -2016,24 +2047,58 @@ create table if not exists public.attendance (
 
             employeeId = matchedEmployee.id;
 
-            const record = {
-                id: 'att_' + Date.now(),
-                eventId,
-                employeeId,
-                nama: matchedEmployee.nama,
-                divisi,
-                status,
-                alasan,
-                ratingOverall: ratingOverall || null,
-                ratingMateri: ratingMateri || null,
-                ratingNarasumber: ratingNarasumber || null,
-                teknis,
-                feedback,
-                timestamp: new Date().toISOString()
-            };
+            // Cegah double submit: nonaktifkan tombol selama proses kirim
+            const submitBtn = document.getElementById('btn-submit-attendance');
+            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                if (submitBtn.disabled) return;
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = 'Mengirim...';
+            }
 
-            if (supabaseClient) {
-                try {
+            try {
+                // Cek duplikat di memori lokal
+                const alreadyLocal = attendance.some(a =>
+                    a.eventId === eventId &&
+                    (a.employeeId === employeeId || a.nama.trim().toLowerCase() === matchedEmployee.nama.trim().toLowerCase())
+                );
+                if (alreadyLocal) {
+                    showToast('Anda sudah mengisi presensi untuk event ini.', 'warning');
+                    return;
+                }
+
+                // Cek duplikat langsung ke Supabase (untuk mencegah double dari HP/browser lain)
+                if (supabaseClient) {
+                    const { data: existingRows, error: checkErr } = await supabaseClient
+                        .from(supabaseConfig.attTable || 'attendance')
+                        .select('id')
+                        .eq('event_id', eventId)
+                        .eq('nama', matchedEmployee.nama)
+                        .limit(1);
+
+                    if (!checkErr && existingRows && existingRows.length > 0) {
+                        showToast('Anda sudah tercatat mengisi presensi untuk event ini.', 'warning');
+                        return;
+                    }
+                }
+
+                const record = {
+                    id: 'att_' + Date.now(),
+                    eventId,
+                    employeeId,
+                    nama: matchedEmployee.nama,
+                    divisi,
+                    status,
+                    alasan,
+                    ratingOverall: ratingOverall || null,
+                    ratingMateri: ratingMateri || null,
+                    ratingNarasumber: ratingNarasumber || null,
+                    teknis,
+                    feedback,
+                    timestamp: new Date().toISOString()
+                };
+
+                if (supabaseClient) {
                     const { error } = await supabaseClient
                         .from(supabaseConfig.attTable || 'attendance')
                         .insert({
@@ -2057,20 +2122,24 @@ create table if not exists public.attendance (
                         showToast(`Gagal kirim ke Supabase: ${error.message}`, 'error');
                         return;
                     }
-                } catch (err) {
-                    console.error('Supabase insert attendance exception:', err);
-                    showToast(`Gagal kirim ke Supabase: ${err.message}`, 'error');
-                    return;
+                }
+
+                attendance.unshift(record);
+                saveLocalState();
+
+                document.getElementById('attendance-form').classList.add('hidden');
+                document.getElementById('form-success-detail').textContent = `${nama} (${divisi}) tercatat: ${status}.`;
+                document.getElementById('form-success-box').classList.remove('hidden');
+                showToast('Presensi berhasil dikirim!', 'success');
+            } catch (err) {
+                console.error('Attendance submit exception:', err);
+                showToast(`Gagal kirim presensi: ${err.message}`, 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
                 }
             }
-
-            attendance.unshift(record);
-            saveLocalState();
-
-            document.getElementById('attendance-form').classList.add('hidden');
-            document.getElementById('form-success-detail').textContent = `${nama} (${divisi}) tercatat: ${status}.`;
-            document.getElementById('form-success-box').classList.remove('hidden');
-            showToast('Presensi berhasil dikirim!', 'success');
         }
 
         function resetAttendanceForm() {
