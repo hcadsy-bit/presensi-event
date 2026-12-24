@@ -1503,12 +1503,113 @@ create table if not exists public.attendance (
             }
 
             if (!tbody) return;
+            const search = (document.getElementById('recap-search')?.value || '').toLowerCase();
+            const divFilter = document.getElementById('recap-divisi-filter')?.value || 'all';
+            const statusFilter = document.getElementById('recap-status-filter')?.value || 'all';
+            const sortFilter = document.getElementById('recap-sort-filter')?.value || 'time_desc';
+
+            let filtered = eventAtt.filter(row => {
+                const matchName = (row.nama || '').toLowerCase().includes(search);
+                const matchDiv = divFilter === 'all' || (row.divisi || '').toLowerCase() === divFilter.toLowerCase();
+                const matchStatus = statusFilter === 'all' || row.status === statusFilter;
+                return matchName && matchDiv && matchStatus;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortFilter === 'name_asc') return (a.nama || '').localeCompare(b.nama || '', 'id');
+                if (sortFilter === 'name_desc') return (b.nama || '').localeCompare(a.nama || '', 'id');
+                const tA = new Date(a.timestamp || 0).getTime();
+                const tB = new Date(b.timestamp || 0).getTime();
+                if (sortFilter === 'time_asc') return tA - tB;
+                return tB - tA;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada respon presensi yang sesuai.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(row => {
+                const isHadir = row.status === 'Hadir';
+                const statusBadge = isHadir
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200';
+
+                let detailHtml = '';
+                if (!isHadir) {
+                    detailHtml = `
+                        <p class="text-xs font-medium text-rose-700">${row.alasan || '-'}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">${formatDateTime(row.timestamp)}</p>
+                    `;
+                } else {
+                    const ratings = [row.ratingOverall, row.ratingMateri, row.ratingNarasumber].map(Number).filter(v => v > 0);
+                    const avgRating = ratings.length > 0 ? (ratings.reduce((s, v) => s + v, 0) / ratings.length).toFixed(1) : null;
+                    detailHtml = `
+                        <p class="text-xs text-slate-500">${formatDateTime(row.timestamp)}</p>
+                        ${avgRating || row.teknis || row.feedback ? `
+                            <div class="mt-1 space-y-0.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${avgRating ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">★ ${avgRating}</span>` : ''}
+                                    ${row.teknis ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${row.teknis}</span>` : ''}
+                                </div>
+                                ${row.feedback ? `<p class="text-[11px] text-slate-600 italic">"${row.feedback}"</p>` : ''}
+                            </div>
+                        ` : ''}
+                    `;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-3 font-semibold text-slate-800">${row.nama}</td>
+                        <td class="py-3 px-3 text-slate-600 text-xs">${row.divisi}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadge}">
+                                ${row.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3">${detailHtml}</td>
+                        <td class="py-3 px-3 text-right">
+                            <button onclick="deleteAttendance('${row.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus respon ini">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function deleteAttendance(attId) {
+            if (!attId) return;
+            try {
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from(supabaseConfig.attTable || 'attendance')
+                        .delete()
+                        .eq('id', attId);
+                    if (error) {
+                        showToast(`Gagal hapus dari Supabase: ${error.message}`, 'error');
+                        return;
+                    }
+                }
+                attendance = attendance.filter(a => a.id !== attId);
+                saveLocalState();
+                refreshAllUI();
+                showToast('Respon presensi berhasil dihapus.', 'success');
+            } catch (err) {
+                showToast(`Gagal hapus respon: ${err.message}`, 'error');
+            }
+        }
+
+        function renderEmployeesTable() {
+            const tbody = document.getElementById('employees-table-body');
+            if (!tbody) return;
             const search = (document.getElementById('emp-search')?.value || '').toLowerCase();
             const divFilter = document.getElementById('emp-divisi-filter')?.value || 'all';
             const statusFilter = document.getElementById('emp-status-filter')?.value || 'all';
 
             const filtered = employees.filter(emp => {
-                const matchName = emp.nama.toLowerCase().includes(search);
+                const matchName = (emp.nama || '').toLowerCase().includes(search);
                 const matchDiv = divFilter === 'all' || (emp.divisi || '').toLowerCase() === divFilter.toLowerCase();
                 const matchStatus = statusFilter === 'all' || emp.status === statusFilter;
                 return matchName && matchDiv && matchStatus;
