@@ -1707,6 +1707,8 @@ create table if not exists public.attendance (
 
         function handleNameAutocomplete(query) {
             const box = document.getElementById('name-suggestions');
+            const selectedEmpInput = document.getElementById('form-selected-emp-id');
+            if (selectedEmpInput) selectedEmpInput.value = '';
             const q = String(query || '').trim().toLowerCase();
             if (!q) {
                 box.classList.add('hidden');
@@ -1756,7 +1758,7 @@ create table if not exists public.attendance (
         async function handleAttendanceSubmit(e) {
             e.preventDefault();
             const eventId = document.getElementById('form-event-id').value;
-            const employeeId = document.getElementById('form-selected-emp-id').value || '';
+            let employeeId = document.getElementById('form-selected-emp-id').value || '';
             const nama = document.getElementById('form-nama-input').value.trim();
             const divisi = document.getElementById('form-divisi-select').value;
             const status = document.querySelector('input[name="kehadiran"]:checked')?.value || 'Hadir';
@@ -1767,11 +1769,24 @@ create table if not exists public.attendance (
                 return;
             }
 
+            // Validasi: pastikan nama benar-benar terdaftar di database karyawan
+            const matchedEmployee = employees.find(emp =>
+                (employeeId && emp.id === employeeId && emp.nama.toLowerCase() === nama.toLowerCase()) ||
+                emp.nama.trim().toLowerCase() === nama.toLowerCase()
+            );
+
+            if (!matchedEmployee) {
+                showToast('Nama tidak terdaftar! Silakan pilih nama Anda dari daftar saran yang muncul.', 'error');
+                return;
+            }
+
+            employeeId = matchedEmployee.id;
+
             const record = {
                 id: 'att_' + Date.now(),
                 eventId,
                 employeeId,
-                nama,
+                nama: matchedEmployee.nama,
                 divisi,
                 status,
                 alasan,
