@@ -483,6 +483,86 @@
                         <textarea id="form-alasan-input" rows="3" placeholder="Tuliskan alasan Anda..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"></textarea>
                     </div>
 
+                    <!-- Kuesioner Evaluasi Acara (Only when Hadir) -->
+                    <div id="kuesioner-wrapper" class="space-y-4 p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
+                        <div class="flex items-center gap-2 border-b border-indigo-100 pb-2.5">
+                            <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                                <i data-lucide="star" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-indigo-900">Evaluasi Singkat Acara</h3>
+                                <p class="text-[11px] text-indigo-600/80">Bantu kami meningkatkan kualitas acara berikutnya (±30 detik).</p>
+                            </div>
+                        </div>
+
+                        <!-- Q1: Keseluruhan Acara -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">1. Seberapa puas Anda dengan acara ini secara keseluruhan? <span class="text-rose-500">*</span></label>
+                            <div class="flex items-center gap-1.5" id="stars-overall">
+                                <button type="button" onclick="setStarRating('overall', 1)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="1"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('overall', 2)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="2"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('overall', 3)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="3"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('overall', 4)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="4"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('overall', 5)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="5"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <span id="label-overall" class="text-[11px] font-semibold text-slate-500 ml-1">Pilih bintang</span>
+                            </div>
+                            <input type="hidden" id="form-rating-overall" value="">
+                        </div>
+
+                        <!-- Q2: Manfaat & Relevansi Materi -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">2. Seberapa bermanfaat & relevan materi ini untuk Anda? <span class="text-rose-500">*</span></label>
+                            <div class="flex items-center gap-1.5" id="stars-materi">
+                                <button type="button" onclick="setStarRating('materi', 1)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="1"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('materi', 2)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="2"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('materi', 3)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="3"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('materi', 4)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="4"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('materi', 5)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="5"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <span id="label-materi" class="text-[11px] font-semibold text-slate-500 ml-1">Pilih bintang</span>
+                            </div>
+                            <input type="hidden" id="form-rating-materi" value="">
+                        </div>
+
+                        <!-- Q3: Kualitas Narasumber -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">3. Bagaimana penyampaian materi oleh narasumber? <span class="text-rose-500">*</span></label>
+                            <div class="flex items-center gap-1.5" id="stars-narasumber">
+                                <button type="button" onclick="setStarRating('narasumber', 1)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="1"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('narasumber', 2)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="2"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('narasumber', 3)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="3"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('narasumber', 4)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="4"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <button type="button" onclick="setStarRating('narasumber', 5)" class="star-btn p-1.5 rounded-lg hover:bg-amber-50 text-slate-300 transition-colors" data-val="5"><i data-lucide="star" class="w-6 h-6 fill-current"></i></button>
+                                <span id="label-narasumber" class="text-[11px] font-semibold text-slate-500 ml-1">Pilih bintang</span>
+                            </div>
+                            <input type="hidden" id="form-rating-narasumber" value="">
+                        </div>
+
+                        <!-- Q4: Teknis & Pelaksanaan -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">4. Apakah waktu dan teknis pelaksanaan sudah sesuai? <span class="text-rose-500">*</span></label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="teknis" value="Sangat Baik" class="peer sr-only">
+                                    <div class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-center text-[11px] font-semibold text-slate-600 peer-checked:border-indigo-500 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">Sangat Baik</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="teknis" value="Cukup" class="peer sr-only">
+                                    <div class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-center text-[11px] font-semibold text-slate-600 peer-checked:border-indigo-500 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">Cukup</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="teknis" value="Perlu Perbaikan" class="peer sr-only">
+                                    <div class="py-2 px-2 rounded-xl border border-slate-200 bg-white text-center text-[11px] font-semibold text-slate-600 peer-checked:border-indigo-500 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">Perlu Perbaikan</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Q5: Masukan & Saran -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">5. Masukan atau saran singkat <span class="text-slate-400 font-normal">(opsional)</span></label>
+                            <textarea id="form-feedback-input" rows="2" placeholder="Apa yang paling berkesan atau perlu ditingkatkan?" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></textarea>
+                        </div>
+                    </div>
+
                     <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-600/25 transition-colors flex items-center justify-center gap-2">
                         <i data-lucide="send" class="w-4 h-4"></i>
                         Kirim Presensi
@@ -508,10 +588,11 @@
     <div id="modal-add-event" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900">Tambah Event Baru</h3>
+                <h3 id="modal-event-title" class="font-bold text-slate-900">Tambah Event Baru</h3>
                 <button onclick="closeModal('modal-add-event')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form onsubmit="handleCreateEvent(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-event-id" value="">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nama Event</label>
                     <input type="text" id="new-event-nama" required placeholder="Contoh: Rapat Koordinasi Q1" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
@@ -534,7 +615,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('modal-add-event')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Simpan Event</button>
+                    <button type="submit" id="modal-event-submit-btn" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Simpan Event</button>
                 </div>
             </form>
         </div>
@@ -978,6 +1059,11 @@ create table if not exists public.attendance (
                         divisi: row.divisi,
                         status: row.status,
                         alasan: row.alasan || '',
+                        ratingOverall: row.rating_overall || null,
+                        ratingMateri: row.rating_materi || null,
+                        ratingNarasumber: row.rating_narasumber || null,
+                        teknis: row.teknis || '',
+                        feedback: row.feedback || '',
                         timestamp: row.timestamp
                     }));
                 }
@@ -1286,7 +1372,12 @@ create table if not exists public.attendance (
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada respon presensi yang sesuai.</td></tr>';
             } else {
-                tbody.innerHTML = filtered.map(a => `
+                tbody.innerHTML = filtered.map(a => {
+                    const hasEval = a.ratingOverall || a.ratingMateri || a.ratingNarasumber || a.teknis || a.feedback;
+                    const avgRating = (a.ratingOverall && a.ratingMateri && a.ratingNarasumber)
+                        ? ((Number(a.ratingOverall) + Number(a.ratingMateri) + Number(a.ratingNarasumber)) / 3).toFixed(1)
+                        : null;
+                    return `
                     <tr class="hover:bg-slate-50/70">
                         <td class="py-3 px-3 font-semibold text-slate-800">${a.nama}</td>
                         <td class="py-3 px-3 text-slate-600 text-xs">${a.divisi}</td>
@@ -1295,12 +1386,20 @@ create table if not exists public.attendance (
                                 ${a.status}
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-xs text-slate-500">
+                        <td class="py-3 px-3 text-xs text-slate-500 space-y-0.5">
                             ${a.alasan ? `<div class="text-slate-700 font-medium">${a.alasan}</div>` : ''}
+                            ${hasEval ? `
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${avgRating ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[10px]">★ ${avgRating}/5</span>` : ''}
+                                    ${a.teknis ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px]">${a.teknis}</span>` : ''}
+                                </div>
+                                ${a.feedback ? `<div class="text-slate-600 italic">"${a.feedback}"</div>` : ''}
+                            ` : ''}
                             <div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
             lucide.createIcons();
         }
@@ -1338,9 +1437,9 @@ create table if not exists public.attendance (
             const ev = events.find(e => e.id === eventId);
             if (!ev) return showToast('Pilih event terlebih dahulu.', 'warning');
             const rows = attendance.filter(a => a.eventId === ev.id);
-            let csv = 'Nama,Divisi,Status,Alasan,Waktu\n';
+            let csv = 'Nama,Divisi,Status,Alasan,Rating Keseluruhan,Rating Materi,Rating Narasumber,Teknis,Masukan/Saran,Waktu\n';
             rows.forEach(r => {
-                csv += `"${r.nama}","${r.divisi}","${r.status}","${(r.alasan || '').replace(/"/g, '""')}","${formatDateTime(r.timestamp)}"\n`;
+                csv += `"${r.nama}","${r.divisi}","${r.status}","${(r.alasan || '').replace(/"/g, '""')}","${r.ratingOverall || ''}","${r.ratingMateri || ''}","${r.ratingNarasumber || ''}","${(r.teknis || '').replace(/"/g, '""')}","${(r.feedback || '').replace(/"/g, '""')}","${formatDateTime(r.timestamp)}"\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
@@ -1370,12 +1469,50 @@ create table if not exists public.attendance (
         // ==========================================
         // EVENT MANAGEMENT & QR CODE
         // ==========================================
+        function toDateTimeLocalValue(isoString) {
+            if (!isoString) return '';
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return '';
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         function openAddEventModal() {
             const divSelect = document.getElementById('new-event-divisi');
             const divs = getUniqueDivisions();
             divSelect.innerHTML = divs.length > 0
                 ? divs.map(d => `<option value="${d}">${d}</option>`).join('')
                 : '<option value="Operasional">Operasional</option>';
+            document.getElementById('edit-event-id').value = '';
+            document.getElementById('modal-event-title').textContent = 'Tambah Event Baru';
+            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Event';
+            document.getElementById('new-event-nama').value = '';
+            document.getElementById('new-event-deadline').value = '';
+            document.getElementById('new-event-target').value = 'all';
+            toggleEventTargetDivisi();
+            document.getElementById('modal-add-event').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditEventModal(eventId) {
+            const ev = events.find(e => e.id === eventId);
+            if (!ev) return;
+            const divSelect = document.getElementById('new-event-divisi');
+            const divs = getUniqueDivisions();
+            divSelect.innerHTML = divs.length > 0
+                ? divs.map(d => `<option value="${d}">${d}</option>`).join('')
+                : '<option value="Operasional">Operasional</option>';
+
+            document.getElementById('edit-event-id').value = ev.id;
+            document.getElementById('modal-event-title').textContent = 'Edit Event';
+            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Perubahan';
+            document.getElementById('new-event-nama').value = ev.nama || '';
+            document.getElementById('new-event-deadline').value = toDateTimeLocalValue(ev.deadline);
+            document.getElementById('new-event-target').value = ev.targetType || 'all';
+            toggleEventTargetDivisi();
+            if (ev.targetType === 'division' && ev.targetDivisi) {
+                divSelect.value = ev.targetDivisi;
+            }
             document.getElementById('modal-add-event').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -1387,44 +1524,82 @@ create table if not exists public.attendance (
 
         async function handleCreateEvent(e) {
             e.preventDefault();
+            const editId = document.getElementById('edit-event-id').value.trim();
             const nama = document.getElementById('new-event-nama').value.trim();
             const deadlineRaw = document.getElementById('new-event-deadline').value;
             const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : '';
             const targetType = document.getElementById('new-event-target').value;
             const targetDivisi = targetType === 'division' ? document.getElementById('new-event-divisi').value : '';
-            const id = 'evt_' + Date.now();
 
-            const newEvt = { id, nama, deadline, targetType, targetDivisi };
-            events.unshift(newEvt);
-            saveLocalState();
+            if (editId) {
+                // Mode Edit Event
+                const idx = events.findIndex(ev => ev.id === editId);
+                if (idx !== -1) {
+                    events[idx] = { ...events[idx], nama, deadline, targetType, targetDivisi };
+                    saveLocalState();
+                }
 
-            if (supabaseClient) {
-                try {
-                    const { error } = await supabaseClient
-                        .from(supabaseConfig.eventTable || 'events')
-                        .insert({
-                            id: newEvt.id,
-                            nama: newEvt.nama,
-                            deadline: newEvt.deadline,
-                            target_type: newEvt.targetType,
-                            target_divisi: newEvt.targetDivisi
-                        });
+                if (supabaseClient) {
+                    try {
+                        const { error } = await supabaseClient
+                            .from(supabaseConfig.eventTable || 'events')
+                            .update({
+                                nama,
+                                deadline,
+                                target_type: targetType,
+                                target_divisi: targetDivisi
+                            })
+                            .eq('id', editId);
 
-                    if (error) {
-                        console.error('Supabase insert event error:', error);
-                        showToast(`Tersimpan lokal, gagal sync event: ${error.message}`, 'error');
-                    } else {
-                        showToast('Event baru berhasil disimpan ke Supabase!', 'success');
+                        if (error) {
+                            console.error('Supabase update event error:', error);
+                            showToast(`Tersimpan lokal, gagal update Supabase: ${error.message}`, 'error');
+                        } else {
+                            showToast('Perubahan event berhasil disimpan ke Supabase!', 'success');
+                        }
+                    } catch (err) {
+                        console.error('Supabase update event exception:', err);
+                        showToast(`Tersimpan lokal, gagal update Supabase: ${err.message}`, 'error');
                     }
-                } catch (err) {
-                    console.error('Supabase insert event exception:', err);
-                    showToast(`Tersimpan lokal, gagal sync event: ${err.message}`, 'error');
+                } else {
+                    showToast('Perubahan event berhasil disimpan (lokal)!', 'success');
                 }
             } else {
-                showToast('Event baru berhasil dibuat (lokal)!', 'success');
+                // Mode Tambah Event Baru
+                const id = 'evt_' + Date.now();
+                const newEvt = { id, nama, deadline, targetType, targetDivisi };
+                events.unshift(newEvt);
+                saveLocalState();
+
+                if (supabaseClient) {
+                    try {
+                        const { error } = await supabaseClient
+                            .from(supabaseConfig.eventTable || 'events')
+                            .insert({
+                                id: newEvt.id,
+                                nama: newEvt.nama,
+                                deadline: newEvt.deadline,
+                                target_type: newEvt.targetType,
+                                target_divisi: newEvt.targetDivisi
+                            });
+
+                        if (error) {
+                            console.error('Supabase insert event error:', error);
+                            showToast(`Tersimpan lokal, gagal sync event: ${error.message}`, 'error');
+                        } else {
+                            showToast('Event baru berhasil disimpan ke Supabase!', 'success');
+                        }
+                    } catch (err) {
+                        console.error('Supabase insert event exception:', err);
+                        showToast(`Tersimpan lokal, gagal sync event: ${err.message}`, 'error');
+                    }
+                } else {
+                    showToast('Event baru berhasil dibuat (lokal)!', 'success');
+                }
             }
 
             closeModal('modal-add-event');
+            document.getElementById('edit-event-id').value = '';
             e.target.reset();
             refreshAllUI();
         }
@@ -1491,9 +1666,14 @@ create table if not exists public.attendance (
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isExpired ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}">
                                     ${isExpired ? 'Ditutup' : 'Aktif'}
                                 </span>
-                                <button onclick="deleteEvent('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Event">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openEditEventModal('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Event">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteEvent('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Event">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </div>
                             <h3 class="font-bold text-slate-900 text-base leading-snug">${ev.nama}</h3>
                             <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
@@ -1686,7 +1866,7 @@ create table if not exists public.attendance (
 
             if (!ev) {
                 document.getElementById('form-event-title').textContent = 'Event Tidak Ditemukan';
-                document.getElementById('form-event-meta').innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Pastikan link presensi benar atau klik Refresh Data.`;
+                document.getElementById('form-event-meta').innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Periksa kembali link atau QR Code Anda.`;
                 document.getElementById('attendance-form').classList.add('hidden');
                 document.getElementById('form-expired-box').classList.add('hidden');
                 document.getElementById('form-success-box').classList.add('hidden');
@@ -1700,57 +1880,97 @@ create table if not exists public.attendance (
 
             const isExpired = new Date() > new Date(ev.deadline);
             document.getElementById('form-expired-box').classList.toggle('hidden', !isExpired);
-            document.getElementById('attendance-form').classList.toggle('hidden', isExpired);
             document.getElementById('form-success-box').classList.add('hidden');
+            document.getElementById('attendance-form').classList.toggle('hidden', isExpired);
+            toggleAlasanField();
             lucide.createIcons();
         }
 
         function handleNameAutocomplete(query) {
             const box = document.getElementById('name-suggestions');
-            const selectedEmpInput = document.getElementById('form-selected-emp-id');
-            if (selectedEmpInput) selectedEmpInput.value = '';
-            const q = String(query || '').trim().toLowerCase();
+            const selectedIdEl = document.getElementById('form-selected-emp-id');
+            if (selectedIdEl) selectedIdEl.value = '';
+            if (!box) return;
+            const q = (query || '').trim().toLowerCase();
             if (!q) {
                 box.classList.add('hidden');
                 box.innerHTML = '';
                 return;
             }
-            const matches = employees.filter(e => e.nama.toLowerCase().includes(q)).slice(0, 8);
+            const matches = employees
+                .filter(e => e.nama.toLowerCase().includes(q))
+                .slice(0, 8);
             if (matches.length === 0) {
                 box.classList.add('hidden');
+                box.innerHTML = '';
                 return;
             }
             box.innerHTML = matches.map(emp => `
-                <button type="button" onclick="selectAutocompleteEmployee('${emp.id}')" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition-colors flex items-center justify-between gap-2">
-                    <span class="text-sm font-semibold text-slate-800">${emp.nama}</span>
-                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${emp.divisi}</span>
+                <button type="button" onclick="selectEmployeeSuggestion('${emp.id}')" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition-colors flex items-center justify-between gap-2">
+                    <span class="text-sm font-medium text-slate-800">${emp.nama}</span>
+                    <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">${emp.divisi}</span>
                 </button>
             `).join('');
             box.classList.remove('hidden');
         }
 
-        function selectAutocompleteEmployee(empId) {
+        function selectEmployeeSuggestion(empId) {
             const emp = employees.find(e => e.id === empId);
             if (!emp) return;
-            document.getElementById('form-nama-input').value = emp.nama;
             document.getElementById('form-selected-emp-id').value = emp.id;
+            document.getElementById('form-nama-input').value = emp.nama;
             const divSelect = document.getElementById('form-divisi-select');
-            if (divSelect && emp.divisi) {
-                if (!Array.from(divSelect.options).some(o => o.value === emp.divisi)) {
-                    const opt = document.createElement('option');
-                    opt.value = emp.divisi;
-                    opt.textContent = emp.divisi;
-                    divSelect.appendChild(opt);
-                }
-                divSelect.value = emp.divisi;
+            if (divSelect) divSelect.value = emp.divisi;
+            const box = document.getElementById('name-suggestions');
+            if (box) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
             }
-            document.getElementById('name-suggestions').classList.add('hidden');
+        }
+
+        function setStarRating(group, value) {
+            const input = document.getElementById(`form-rating-${group}`);
+            const label = document.getElementById(`label-${group}`);
+            const container = document.getElementById(`stars-${group}`);
+            if (input) input.value = String(value);
+            const texts = { 1: 'Sangat Kurang', 2: 'Kurang', 3: 'Cukup', 4: 'Baik', 5: 'Sangat Baik' };
+            if (label) label.textContent = `${value}/5 - ${texts[value] || ''}`;
+            if (container) {
+                container.querySelectorAll('.star-btn').forEach(btn => {
+                    const v = Number(btn.getAttribute('data-val'));
+                    if (v <= value) {
+                        btn.classList.remove('text-slate-300');
+                        btn.classList.add('text-amber-400');
+                    } else {
+                        btn.classList.remove('text-amber-400');
+                        btn.classList.add('text-slate-300');
+                    }
+                });
+            }
+        }
+
+        function resetStarRatings() {
+            ['overall', 'materi', 'narasumber'].forEach(group => {
+                const input = document.getElementById(`form-rating-${group}`);
+                const label = document.getElementById(`label-${group}`);
+                const container = document.getElementById(`stars-${group}`);
+                if (input) input.value = '';
+                if (label) label.textContent = 'Pilih bintang';
+                if (container) {
+                    container.querySelectorAll('.star-btn').forEach(btn => {
+                        btn.classList.remove('text-amber-400');
+                        btn.classList.add('text-slate-300');
+                    });
+                }
+            });
         }
 
         function toggleAlasanField() {
             const checked = document.querySelector('input[name="kehadiran"]:checked');
             const isTidakHadir = checked && checked.value === 'Tidak Hadir';
             document.getElementById('alasan-wrapper').classList.toggle('hidden', !isTidakHadir);
+            const kuesionerWrapper = document.getElementById('kuesioner-wrapper');
+            if (kuesionerWrapper) kuesionerWrapper.classList.toggle('hidden', isTidakHadir);
             const alasanInput = document.getElementById('form-alasan-input');
             if (alasanInput) alasanInput.required = !!isTidakHadir;
         }
@@ -1764,9 +1984,23 @@ create table if not exists public.attendance (
             const status = document.querySelector('input[name="kehadiran"]:checked')?.value || 'Hadir';
             const alasan = status === 'Tidak Hadir' ? document.getElementById('form-alasan-input').value.trim() : '';
 
+            // Nilai Kuesioner (khusus Hadir)
+            const ratingOverall = status === 'Hadir' ? Number(document.getElementById('form-rating-overall')?.value || 0) : null;
+            const ratingMateri = status === 'Hadir' ? Number(document.getElementById('form-rating-materi')?.value || 0) : null;
+            const ratingNarasumber = status === 'Hadir' ? Number(document.getElementById('form-rating-narasumber')?.value || 0) : null;
+            const teknis = status === 'Hadir' ? (document.querySelector('input[name="teknis"]:checked')?.value || '') : '';
+            const feedback = status === 'Hadir' ? (document.getElementById('form-feedback-input')?.value.trim() || '') : '';
+
             if (!eventId || !nama || !divisi) {
                 showToast('Lengkapi nama dan divisi terlebih dahulu.', 'warning');
                 return;
+            }
+
+            if (status === 'Hadir') {
+                if (!ratingOverall || !ratingMateri || !ratingNarasumber || !teknis) {
+                    showToast('Mohon lengkapi pertanyaan evaluasi nomor 1–4 terlebih dahulu.', 'warning');
+                    return;
+                }
             }
 
             // Validasi: pastikan nama benar-benar terdaftar di database karyawan
@@ -1790,6 +2024,11 @@ create table if not exists public.attendance (
                 divisi,
                 status,
                 alasan,
+                ratingOverall: ratingOverall || null,
+                ratingMateri: ratingMateri || null,
+                ratingNarasumber: ratingNarasumber || null,
+                teknis,
+                feedback,
                 timestamp: new Date().toISOString()
             };
 
@@ -1805,6 +2044,11 @@ create table if not exists public.attendance (
                             divisi: record.divisi,
                             status: record.status,
                             alasan: record.alasan,
+                            rating_overall: record.ratingOverall,
+                            rating_materi: record.ratingMateri,
+                            rating_narasumber: record.ratingNarasumber,
+                            teknis: record.teknis,
+                            feedback: record.feedback,
                             timestamp: record.timestamp
                         });
 
@@ -1832,6 +2076,7 @@ create table if not exists public.attendance (
         function resetAttendanceForm() {
             document.getElementById('attendance-form').reset();
             document.getElementById('form-selected-emp-id').value = '';
+            resetStarRatings();
             toggleAlasanField();
             document.getElementById('form-success-box').classList.add('hidden');
             document.getElementById('attendance-form').classList.remove('hidden');
