@@ -272,6 +272,69 @@
                     </div>
                 </div>
 
+                <!-- Resume Penilaian Acara (Keseluruhan) -->
+                <div id="eval-summary-card" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="award" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Resume Penilaian Acara (Keseluruhan)</h3>
+                                <p id="eval-summary-subtitle" class="text-xs text-slate-500">Berdasarkan 0 responden yang mengisi kuesioner.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 bg-amber-50 border border-amber-200/70 px-3.5 py-2 rounded-xl self-start sm:self-auto">
+                            <span class="text-amber-500 text-lg leading-none">★</span>
+                            <span id="eval-avg-total" class="text-xl font-extrabold text-slate-900 leading-none">0.0</span>
+                            <span class="text-xs font-semibold text-slate-500">/ 5.0</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <!-- Overall -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-[11px] font-semibold text-slate-500">Kepuasan Keseluruhan</p>
+                            <p id="eval-avg-overall" class="text-lg font-extrabold text-slate-900 mt-1">0.0 <span class="text-xs font-medium text-amber-500">★</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                                <div id="eval-bar-overall" class="h-full bg-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- Materi -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-[11px] font-semibold text-slate-500">Manfaat & Relevansi Materi</p>
+                            <p id="eval-avg-materi" class="text-lg font-extrabold text-slate-900 mt-1">0.0 <span class="text-xs font-medium text-amber-500">★</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                                <div id="eval-bar-materi" class="h-full bg-indigo-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- Narasumber -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-[11px] font-semibold text-slate-500">Kualitas Narasumber</p>
+                            <p id="eval-avg-narasumber" class="text-lg font-extrabold text-slate-900 mt-1">0.0 <span class="text-xs font-medium text-amber-500">★</span></p>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                                <div id="eval-bar-narasumber" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <!-- Teknis -->
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
+                            <p class="text-[11px] font-semibold text-slate-500">Teknis & Pelaksanaan</p>
+                            <div class="text-[11px] flex items-center justify-between">
+                                <span class="text-emerald-700 font-semibold">Sangat Baik</span>
+                                <span id="eval-teknis-baik" class="font-bold text-slate-800">0 (0%)</span>
+                            </div>
+                            <div class="text-[11px] flex items-center justify-between">
+                                <span class="text-amber-600 font-semibold">Cukup</span>
+                                <span id="eval-teknis-cukup" class="font-bold text-slate-800">0 (0%)</span>
+                            </div>
+                            <div class="text-[11px] flex items-center justify-between">
+                                <span class="text-rose-600 font-semibold">Perlu Perbaikan</span>
+                                <span id="eval-teknis-kurang" class="font-bold text-slate-800">0 (0%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Chart + Recap Table -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <!-- Doughnut Chart -->
@@ -1348,6 +1411,8 @@ create table if not exists public.attendance (
 
             if (!ev) {
                 if (banner) banner.classList.add('hidden');
+                const evalCardEmpty = document.getElementById('eval-summary-card');
+                if (evalCardEmpty) evalCardEmpty.classList.add('hidden');
                 document.getElementById('stat-total-target').textContent = '0';
                 document.getElementById('stat-hadir').textContent = '0';
                 document.getElementById('stat-tidak-hadir').textContent = '0';
@@ -1393,428 +1458,50 @@ create table if not exists public.attendance (
             document.getElementById('stat-progress-bar').style.width = `${Math.min(100, percent)}%`;
             updateChart(hadirCount, tidakHadirCount, belumCount);
 
-            if (!tbody) return;
-            const search = (document.getElementById('recap-search')?.value || '').toLowerCase();
-            const divFilter = document.getElementById('recap-divisi-filter')?.value || 'all';
-            const statusFilter = document.getElementById('recap-status-filter')?.value || 'all';
-            const sortFilter = document.getElementById('recap-sort-filter')?.value || 'time_desc';
-
-            const filtered = eventAtt.filter(a => {
-                const matchName = (a.nama || '').toLowerCase().includes(search);
-                const matchDiv = divFilter === 'all' || (a.divisi || '').toLowerCase() === divFilter.toLowerCase();
-                const matchStatus = statusFilter === 'all' || a.status === statusFilter;
-                return matchName && matchDiv && matchStatus;
-            });
-
-            filtered.sort((a, b) => {
-                if (sortFilter === 'name_asc') return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
-                if (sortFilter === 'name_desc') return String(b.nama || '').localeCompare(String(a.nama || ''), 'id');
-                const tA = new Date(a.timestamp || 0).getTime();
-                const tB = new Date(b.timestamp || 0).getTime();
-                return sortFilter === 'time_asc' ? tA - tB : tB - tA;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada respon presensi yang sesuai.</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(a => {
-                const badge = a.status === 'Hadir'
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200';
-                let detail = '';
-                if (a.status === 'Tidak Hadir') {
-                    detail = `<div class="text-xs text-slate-600">${a.alasan || '-'}</div><div class="text-[10px] text-slate-400">${formatDateTime(a.timestamp)}</div>`;
+            // Hitung & tampilkan Resume Penilaian Acara (Keseluruhan)
+            const evalCard = document.getElementById('eval-summary-card');
+            if (evalCard) {
+                const evalRows = eventAtt.filter(a => a.status === 'Hadir' && (a.ratingOverall || a.ratingMateri || a.ratingNarasumber || a.teknis));
+                if (evalRows.length === 0) {
+                    evalCard.classList.add('hidden');
                 } else {
-                    const ratings = [a.ratingOverall, a.ratingMateri, a.ratingNarasumber].filter(Boolean);
-                    const avgRating = ratings.length > 0 ? (ratings.reduce((sum, v) => sum + Number(v), 0) / ratings.length).toFixed(1) : null;
-                    const evalHtml = avgRating
-                        ? `<div class="text-xs text-slate-700 flex flex-wrap items-center gap-1.5 mt-0.5">
-                               <span class="font-bold text-amber-500">★ ${avgRating}</span>
-                               ${a.teknis ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">${a.teknis}</span>` : ''}
-                           </div>
-                           ${a.feedback ? `<div class="text-[11px] text-slate-500 italic mt-0.5">"${a.feedback}"</div>` : ''}`
-                        : '';
-                    detail = `${evalHtml}<div class="text-[10px] text-slate-400 mt-0.5">${formatDateTime(a.timestamp)}</div>`;
-                }
-                return `
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="py-3 px-3 font-semibold text-slate-800">${a.nama}</td>
-                        <td class="py-3 px-3 text-slate-600 text-xs">${a.divisi}</td>
-                        <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">${a.status}</span></td>
-                        <td class="py-3 px-3">${detail}</td>
-                        <td class="py-3 px-3 text-right">
-                            <button onclick="deleteAttendance('${a.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Respon">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
+                    evalCard.classList.remove('hidden');
+                    const avgOf = (key) => {
+                        const vals = evalRows.map(r => Number(r[key])).filter(v => v > 0);
+                        return vals.length > 0 ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+                    };
+                    const avgOverall = avgOf('ratingOverall');
+                    const avgMateri = avgOf('ratingMateri');
+                    const avgNarasumber = avgOf('ratingNarasumber');
+                    const validAvgs = [avgOverall, avgMateri, avgNarasumber].filter(v => v > 0);
+                    const avgTotal = validAvgs.length > 0 ? validAvgs.reduce((s, v) => s + v, 0) / validAvgs.length : 0;
 
-        async function deleteAttendance(attId) {
-            const target = attendance.find(a => a.id === attId);
-            if (!target) return;
+                    document.getElementById('eval-summary-subtitle').textContent = `Berdasarkan ${evalRows.length} responden yang mengisi kuesioner evaluasi.`;
+                    document.getElementById('eval-avg-total').textContent = avgTotal.toFixed(1);
 
-            if (supabaseClient) {
-                const { error } = await supabaseClient
-                    .from(supabaseConfig.attTable || 'attendance')
-                    .delete()
-                    .eq('id', attId);
-                if (error) {
-                    showToast(`Gagal menghapus dari Supabase: ${error.message}`, 'error');
-                    return;
+                    document.getElementById('eval-avg-overall').innerHTML = `${avgOverall.toFixed(1)} <span class="text-xs font-medium text-amber-500">★</span>`;
+                    document.getElementById('eval-bar-overall').style.width = `${(avgOverall / 5) * 100}%`;
+
+                    document.getElementById('eval-avg-materi').innerHTML = `${avgMateri.toFixed(1)} <span class="text-xs font-medium text-amber-500">★</span>`;
+                    document.getElementById('eval-bar-materi').style.width = `${(avgMateri / 5) * 100}%`;
+
+                    document.getElementById('eval-avg-narasumber').innerHTML = `${avgNarasumber.toFixed(1)} <span class="text-xs font-medium text-amber-500">★</span>`;
+                    document.getElementById('eval-bar-narasumber').style.width = `${(avgNarasumber / 5) * 100}%`;
+
+                    const teknisRows = evalRows.filter(r => r.teknis);
+                    const tTotal = teknisRows.length;
+                    const countTeknis = (label) => teknisRows.filter(r => r.teknis === label).length;
+                    const pctTeknis = (cnt) => tTotal > 0 ? Math.round((cnt / tTotal) * 100) : 0;
+
+                    const cBaik = countTeknis('Sangat Baik');
+                    const cCukup = countTeknis('Cukup');
+                    const cKurang = countTeknis('Perlu Perbaikan');
+                    document.getElementById('eval-teknis-baik').textContent = `${cBaik} (${pctTeknis(cBaik)}%)`;
+                    document.getElementById('eval-teknis-cukup').textContent = `${cCukup} (${pctTeknis(cCukup)}%)`;
+                    document.getElementById('eval-teknis-kurang').textContent = `${cKurang} (${pctTeknis(cKurang)}%)`;
                 }
             }
 
-            attendance = attendance.filter(a => a.id !== attId);
-            saveLocalState();
-            renderDashboard();
-            renderEventsGrid();
-            showToast(`Respon ${target.nama} berhasil dihapus.`, 'info');
-        }
-
-        // ==========================================
-        // KELOLA EVENT, QR CODE & EXPORT CSV
-        // ==========================================
-        function copySelectedEventLink() {
-            const eventId = document.getElementById('dashboard-event-select')?.value;
-            if (!eventId) {
-                showToast('Pilih event terlebih dahulu.', 'warning');
-                return;
-            }
-            copyTextFallback(getEventPublicUrl(eventId));
-            showToast('Link presensi berhasil disalin!', 'success');
-        }
-
-        function openQRModalSelected() {
-            const eventId = document.getElementById('dashboard-event-select')?.value;
-            if (!eventId) {
-                showToast('Pilih event terlebih dahulu.', 'warning');
-                return;
-            }
-            openQRModal(eventId);
-        }
-
-        function openFormSelectedEvent() {
-            const eventId = document.getElementById('dashboard-event-select')?.value;
-            if (!eventId) {
-                showToast('Pilih event terlebih dahulu.', 'warning');
-                return;
-            }
-            openPublicForm(eventId);
-        }
-
-        function exportAttendanceCSV() {
-            const eventId = document.getElementById('dashboard-event-select')?.value;
-            const ev = events.find(e => e.id === eventId);
-            if (!ev) {
-                showToast('Pilih event terlebih dahulu.', 'warning');
-                return;
-            }
-            const eventAtt = attendance.filter(a => a.eventId === ev.id);
-            if (eventAtt.length === 0) {
-                showToast('Belum ada data presensi untuk diexport.', 'warning');
-                return;
-            }
-            const headers = ['Nama', 'Divisi', 'Status', 'Alasan', 'Rating Keseluruhan', 'Rating Materi', 'Rating Narasumber', 'Teknis', 'Masukan/Saran', 'Waktu'];
-            const rows = eventAtt.map(a => [
-                `"${String(a.nama || '').replace(/"/g, '""')}"`,
-                `"${String(a.divisi || '').replace(/"/g, '""')}"`,
-                `"${String(a.status || '').replace(/"/g, '""')}"`,
-                `"${String(a.alasan || '').replace(/"/g, '""')}"`,
-                a.ratingOverall || '',
-                a.ratingMateri || '',
-                a.ratingNarasumber || '',
-                `"${String(a.teknis || '').replace(/"/g, '""')}"`,
-                `"${String(a.feedback || '').replace(/"/g, '""')}"`,
-                `"${formatDateTime(a.timestamp)}"`
-            ].join(','));
-            const csv = [headers.join(','), ...rows].join('\n');
-            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `rekap_${ev.nama.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('File CSV berhasil diunduh.', 'success');
-        }
-
-        function renderEventsGrid() {
-            const grid = document.getElementById('events-grid');
-            if (!grid) return;
-
-            if (events.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                            <i data-lucide="calendar-plus" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-bold text-slate-800">Belum Ada Event</h3>
-                        <p class="text-xs text-slate-500 mt-1 mb-4">Buat event pertama Anda untuk menghasilkan link presensi dan QR Code.</p>
-                        <button onclick="openAddEventModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">
-                            Tambah Event Baru
-                        </button>
-                    </div>
-                `;
-                lucide.createIcons();
-                return;
-            }
-
-            grid.innerHTML = events.map(ev => {
-                const isExpired = new Date() > new Date(ev.deadline);
-                const statusBadge = isExpired
-                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Ditutup</span>'
-                    : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>';
-                const targetText = ev.targetType === 'division'
-                    ? `Divisi ${ev.targetDivisi}`
-                    : ev.targetType === 'manager'
-                        ? 'Khusus Manager'
-                        : 'Seluruh Karyawan';
-
-                const targetEmployees = employees.filter(emp => {
-                    if (ev.targetType === 'division') return (emp.divisi || '').toLowerCase() === (ev.targetDivisi || '').toLowerCase();
-                    if (ev.targetType === 'manager') return emp.status === 'Manager';
-                    return true;
-                });
-                const totalTarget = targetEmployees.length;
-                const eventAtt = attendance.filter(a => a.eventId === ev.id);
-                const hadirCount = eventAtt.filter(a => a.status === 'Hadir').length;
-                const percent = totalTarget > 0 ? Math.round((hadirCount / totalTarget) * 100) : 0;
-
-                return `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
-                        <div>
-                            <div class="flex items-start justify-between gap-2 mb-2">
-                                ${statusBadge}
-                                <div class="flex items-center gap-1">
-                                    <button onclick="openEditEventModal('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Event">
-                                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                                    </button>
-                                    <button onclick="deleteEvent('${ev.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Hapus Event">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <h3 class="font-bold text-slate-900 text-base leading-snug">${ev.nama}</h3>
-                            <p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
-                                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                                ${formatDateTime(ev.deadline)}
-                            </p>
-                            <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                Target: <span class="font-semibold text-slate-700">${targetText}</span> <span class="text-slate-400">(${totalTarget} orang)</span>
-                            </p>
-                            <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                                <div class="flex items-center justify-between text-xs mb-1.5">
-                                    <span class="text-slate-600">Kehadiran: <span class="font-bold text-slate-900">${hadirCount}/${totalTarget}</span></span>
-                                    <span class="font-bold text-indigo-600">${percent}%</span>
-                                </div>
-                                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                    <div class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: ${Math.min(100, percent)}%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
-                            <button onclick="copyTextFallback(getEventPublicUrl('${ev.id}')); showToast('Link disalin!', 'success');" class="py-2 text-[11px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center gap-1">
-                                <i data-lucide="link" class="w-3.5 h-3.5"></i> Link
-                            </button>
-                            <button onclick="openQRModal('${ev.id}')" class="py-2 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-xl flex items-center justify-center gap-1">
-                                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR
-                            </button>
-                            <button onclick="openPublicForm('${ev.id}')" class="py-2 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl flex items-center justify-center gap-1">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Form
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        function toggleEventTargetDivisi() {
-            const target = document.getElementById('new-event-target')?.value;
-            const wrap = document.getElementById('new-event-divisi-wrap');
-            if (wrap) wrap.classList.toggle('hidden', target !== 'division');
-        }
-
-        function populateEventTargetDivisiSelect(selected = '') {
-            const sel = document.getElementById('new-event-divisi');
-            if (!sel) return;
-            const divs = getUniqueDivisions();
-            sel.innerHTML = divs.map(d => `<option value="${d}">${d}</option>`).join('');
-            if (selected && divs.includes(selected)) sel.value = selected;
-        }
-
-        function openAddEventModal() {
-            document.getElementById('edit-event-id').value = '';
-            document.getElementById('modal-event-title').textContent = 'Tambah Event Baru';
-            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Event';
-            document.getElementById('new-event-nama').value = '';
-            const defaultDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
-            defaultDeadline.setMinutes(defaultDeadline.getMinutes() - defaultDeadline.getTimezoneOffset());
-            document.getElementById('new-event-deadline').value = defaultDeadline.toISOString().slice(0, 16);
-            document.getElementById('new-event-target').value = 'all';
-            populateEventTargetDivisiSelect();
-            toggleEventTargetDivisi();
-            document.getElementById('modal-add-event').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function openEditEventModal(eventId) {
-            const ev = events.find(e => e.id === eventId);
-            if (!ev) return;
-            document.getElementById('edit-event-id').value = ev.id;
-            document.getElementById('modal-event-title').textContent = 'Edit Event';
-            document.getElementById('modal-event-submit-btn').textContent = 'Simpan Perubahan';
-            document.getElementById('new-event-nama').value = ev.nama || '';
-            const d = new Date(ev.deadline);
-            if (!isNaN(d.getTime())) {
-                d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-                document.getElementById('new-event-deadline').value = d.toISOString().slice(0, 16);
-            }
-            document.getElementById('new-event-target').value = ev.targetType || 'all';
-            populateEventTargetDivisiSelect(ev.targetDivisi || '');
-            toggleEventTargetDivisi();
-            document.getElementById('modal-add-event').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        async function handleCreateEvent(e) {
-            e.preventDefault();
-            const editId = document.getElementById('edit-event-id').value.trim();
-            const nama = document.getElementById('new-event-nama').value.trim();
-            const deadlineRaw = document.getElementById('new-event-deadline').value;
-            const targetType = document.getElementById('new-event-target').value;
-            const targetDivisi = targetType === 'division' ? (document.getElementById('new-event-divisi').value || '') : '';
-            const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : new Date().toISOString();
-
-            if (!nama) return;
-
-            if (editId) {
-                const idx = events.findIndex(ev => ev.id === editId);
-                if (idx !== -1) {
-                    events[idx] = { ...events[idx], nama, deadline, targetType, targetDivisi };
-                }
-                if (supabaseClient) {
-                    const { error } = await supabaseClient
-                        .from(supabaseConfig.eventTable || 'events')
-                        .update({ nama, deadline, target_type: targetType, target_divisi: targetDivisi })
-                        .eq('id', editId);
-                    if (error) {
-                        showToast(`Gagal update event di Supabase: ${error.message}`, 'error');
-                        return;
-                    }
-                }
-                saveLocalState();
-                closeModal('modal-add-event');
-                refreshAllUI();
-                showToast('Event berhasil diperbarui!', 'success');
-            } else {
-                const newEvent = {
-                    id: 'evt_' + Date.now(),
-                    nama,
-                    deadline,
-                    targetType,
-                    targetDivisi
-                };
-                if (supabaseClient) {
-                    const { error } = await supabaseClient
-                        .from(supabaseConfig.eventTable || 'events')
-                        .insert({
-                            id: newEvent.id,
-                            nama: newEvent.nama,
-                            deadline: newEvent.deadline,
-                            target_type: newEvent.targetType,
-                            target_divisi: newEvent.targetDivisi
-                        });
-                    if (error) {
-                        showToast(`Gagal menyimpan event ke Supabase: ${error.message}`, 'error');
-                        return;
-                    }
-                }
-                events.unshift(newEvent);
-                saveLocalState();
-                closeModal('modal-add-event');
-                refreshAllUI();
-                showToast('Event baru berhasil dibuat!', 'success');
-            }
-        }
-
-        async function deleteEvent(eventId) {
-            if (supabaseClient) {
-                const { error } = await supabaseClient
-                    .from(supabaseConfig.eventTable || 'events')
-                    .delete()
-                    .eq('id', eventId);
-                if (error) {
-                    showToast(`Gagal menghapus event di Supabase: ${error.message}`, 'error');
-                    return;
-                }
-            }
-            events = events.filter(ev => ev.id !== eventId);
-            attendance = attendance.filter(a => a.eventId !== eventId);
-            saveLocalState();
-            refreshAllUI();
-            showToast('Event berhasil dihapus.', 'info');
-        }
-
-        function openQRModal(eventId) {
-            const ev = events.find(e => e.id === eventId);
-            if (!ev) return;
-            currentQRLink = getEventPublicUrl(ev.id);
-            currentQREventName = ev.nama;
-            document.getElementById('qr-event-name').textContent = ev.nama;
-            document.getElementById('qr-event-link-text').textContent = currentQRLink;
-            const wrap = document.getElementById('qrcode-canvas-wrap');
-            wrap.innerHTML = '';
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(wrap, {
-                    text: currentQRLink,
-                    width: 200,
-                    height: 200,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-            }
-            document.getElementById('modal-qr').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function copyQRModalLink() {
-            if (!currentQRLink) return;
-            copyTextFallback(currentQRLink);
-            showToast('Link QR berhasil disalin!', 'success');
-        }
-
-        function downloadQRCode() {
-            const wrap = document.getElementById('qrcode-canvas-wrap');
-            const canvas = wrap?.querySelector('canvas');
-            const img = wrap?.querySelector('img');
-            let dataUrl = '';
-            if (canvas) {
-                dataUrl = canvas.toDataURL('image/png');
-            } else if (img) {
-                dataUrl = img.src;
-            }
-            if (!dataUrl) {
-                showToast('QR Code belum siap diunduh.', 'warning');
-                return;
-            }
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = `qr_${(currentQREventName || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '_')}.png`;
-            a.click();
-            showToast('QR Code berhasil diunduh.', 'success');
-        }
-
-        function renderEmployeesTable() {
-            const tbody = document.getElementById('employees-table-body');
             if (!tbody) return;
             const search = (document.getElementById('emp-search')?.value || '').toLowerCase();
             const divFilter = document.getElementById('emp-divisi-filter')?.value || 'all';
